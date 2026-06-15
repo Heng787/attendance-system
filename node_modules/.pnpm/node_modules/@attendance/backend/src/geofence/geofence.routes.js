@@ -1,0 +1,26 @@
+/**
+ * @file geofence.routes.js
+ * @description Geofence zone routes — SUPER_ADMIN only for writes.
+ * GET    /      → getAll
+ * POST   /      → create
+ * PUT    /:id   → update
+ * DELETE /:id   → remove
+ * @depends ../geofence/geofence.controller.js, ../middleware/rbac.js
+ */
+
+'use strict';
+
+const express = require('express');
+const router = express.Router();
+const controller = require('./geofence.controller');
+const { requireRole } = require('../middleware/rbac');
+const ROLES = require('@attendance/shared/constants/roles');
+
+const { SUPER_ADMIN } = ROLES;
+
+router.get('/', requireRole(SUPER_ADMIN), controller.getAll);
+router.post('/', requireRole(SUPER_ADMIN), controller.create);
+router.put('/:id', requireRole(SUPER_ADMIN), controller.update);
+router.delete('/:id', requireRole(SUPER_ADMIN), controller.remove);
+
+module.exports = router;

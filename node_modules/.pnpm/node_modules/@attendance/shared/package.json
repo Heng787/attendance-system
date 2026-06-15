@@ -1,0 +1,17 @@
+{
+  "name": "@attendance/shared",
+  "version": "1.0.0",
+  "description": "Shared constants and utilities for the Workforce Management System",
+  "main": "index.js",
+  "exports": {
+    "./constants/roles": "./constants/roles.js",
+    "./constants/leaveTypes": "./constants/leaveTypes.js",
+    "./constants/attendanceStatus": "./constants/attendanceStatus.js",
+    "./constants/geofence": "./constants/geofence.js",
+    "./utils/dateTime": "./utils/dateTime.js",
+    "./utils/validators": "./utils/validators.js"
+  },
+  "dependencies": {
+    "zod": "^3.22.4"
+  }
+}

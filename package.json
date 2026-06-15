@@ -1,0 +1,18 @@
+{
+  "name": "attendance-system",
+  "version": "1.0.0",
+  "description": "Workforce Management System Monorepo",
+  "private": true,
+  "scripts": {
+    "dev:backend": "pnpm --filter backend run dev",
+    "dev:admin": "pnpm --filter admin run dev",
+    "dev": "concurrently \"pnpm run dev:backend\" \"pnpm run dev:admin\""
+  },
+  "engines": {
+    "node": ">=18.0.0",
+    "pnpm": ">=8.0.0"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.3"
+  }
+}

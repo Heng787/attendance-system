@@ -1,0 +1,3 @@
+const mongoose = require('mongoose');
+const schema = new mongoose.Schema({ employeeId: { type: mongoose.Schema.Types.ObjectId, ref: 'Employee' }, date: Date, checkIn: { time: Date, lat: Number, lng: Number, method: String }, checkOut: { time: Date, lat: Number, lng: Number, method: String }, status: String, geofenceViolation: Boolean, overtimeMinutes: Number, note: String });
+module.exports = mongoose.model('AttendanceLog', schema);

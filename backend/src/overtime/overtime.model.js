@@ -1,0 +1,3 @@
+const mongoose = require('mongoose');
+const schema = new mongoose.Schema({ attendanceLogId: { type: mongoose.Schema.Types.ObjectId, ref: 'AttendanceLog' }, employeeId: { type: mongoose.Schema.Types.ObjectId, ref: 'Employee' }, overtimeMinutes: Number, status: String, reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Employee' }, createdAt: Date });
+module.exports = mongoose.model('OvertimeRequest', schema);

@@ -1,0 +1,1 @@
+<template><div>AdminAccounts</div></template>

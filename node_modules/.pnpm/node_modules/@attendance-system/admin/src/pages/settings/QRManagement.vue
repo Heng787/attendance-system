@@ -1,0 +1,1 @@
+<template><div>QRManagement</div></template>

@@ -1,0 +1,3 @@
+const mongoose = require('mongoose');
+const schema = new mongoose.Schema({ employeeId: { type: mongoose.Schema.Types.ObjectId, ref: 'Employee' }, type: String, startDate: Date, endDate: Date, totalDays: Number, reason: String, documentUrl: String, status: String, reviewedBy: { type: mongoose.Schema.Types.ObjectId, ref: 'Employee' }, reviewNote: String }, { timestamps: true });
+module.exports = mongoose.model('LeaveRequest', schema);
