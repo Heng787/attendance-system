@@ -17,9 +17,11 @@ class _QrScanScreenState extends State<QrScanScreen> {
     if (barcodes.isNotEmpty) {
       final barcode = barcodes.first;
       if (barcode.rawValue != null) {
-        setState(() { _isProcessing = true; });
+        setState(() {
+          _isProcessing = true;
+        });
         final String qrToken = barcode.rawValue!;
-        
+
         // Return token to previous screen
         Navigator.pop(context, qrToken);
       }

@@ -1,3 +1,68 @@
+<script setup>
+import { ref, computed } from "vue";
+import { useRouter } from "vue-router";
+import { useAuthStore } from "../../stores/auth";
+
+// CRITICAL HARDENING: Empty defaults to protect JavaScript application source builds
+const email = ref("");
+const password = ref("");
+const honeypot = ref("");
+const errorMsg = ref("");
+const showPassword = ref(false);
+
+// Local anti-spam parameters
+const failedAttempts = ref(0);
+const clientLockoutActive = ref(false);
+
+const router = useRouter();
+const authStore = useAuthStore();
+
+// Sanity Inspector: Checks basic layout reason before network dispatch
+const isInputSensible = computed(() => {
+  return email.value.length >= 5 && password.value.length >= 6;
+});
+
+const handleLogin = async () => {
+  errorMsg.value = "";
+
+  // SECURITY CAPABILITY: Honeypot Trigger Isolation Rule
+  if (honeypot.value) {
+    // Silently confuse bot infrastructure without making server roundtrips
+    errorMsg.value = "Security verification signature malfunction.";
+    password.value = "";
+    return;
+  }
+
+  // Client Throttling Safety check
+  if (failedAttempts.value >= 5) {
+    clientLockoutActive.value = true;
+    errorMsg.value = "Too many attempts. Portal gateway throttled.";
+    setTimeout(() => {
+      failedAttempts.value = 0;
+      clientLockoutActive.value = false;
+      errorMsg.value = "";
+    }, 15000); // 15 seconds lockout window penalty
+    return;
+  }
+
+  try {
+    const success = await authStore.login(email.value, password.value);
+    if (success) {
+      // Complete secure handover route transition
+      router.push("/");
+    } else {
+      failedAttempts.value++;
+      errorMsg.value = authStore.error || "Authentication challenge rejected.";
+    }
+  } catch (err) {
+    console.error("Critical identity provider network exception:", err);
+    errorMsg.value = "Secure routing channel disrupted.";
+  } finally {
+    // SECURITY CAPABILITY: Scrub memory reactive elements post validation run
+    password.value = "";
+  }
+};
+</script>
 <template>
   <div
     class="min-h-screen flex items-center justify-center bg-dark-900 relative overflow-hidden select-none"
@@ -175,72 +240,6 @@
     </div>
   </div>
 </template>
-
-<script setup>
-import { ref, computed } from "vue";
-import { useRouter } from "vue-router";
-import { useAuthStore } from "../../stores/auth";
-
-// CRITICAL HARDENING: Empty defaults to protect JavaScript application source builds
-const email = ref("");
-const password = ref("");
-const honeypot = ref("");
-const errorMsg = ref("");
-const showPassword = ref(false);
-
-// Local anti-spam parameters
-const failedAttempts = ref(0);
-const clientLockoutActive = ref(false);
-
-const router = useRouter();
-const authStore = useAuthStore();
-
-// Sanity Inspector: Checks basic layout reason before network dispatch
-const isInputSensible = computed(() => {
-  return email.value.length >= 5 && password.value.length >= 6;
-});
-
-const handleLogin = async () => {
-  errorMsg.value = "";
-
-  // SECURITY CAPABILITY: Honeypot Trigger Isolation Rule
-  if (honeypot.value) {
-    // Silently confuse bot infrastructure without making server roundtrips
-    errorMsg.value = "Security verification signature malfunction.";
-    password.value = "";
-    return;
-  }
-
-  // Client Throttling Safety check
-  if (failedAttempts.value >= 5) {
-    clientLockoutActive.value = true;
-    errorMsg.value = "Too many attempts. Portal gateway throttled.";
-    setTimeout(() => {
-      failedAttempts.value = 0;
-      clientLockoutActive.value = false;
-      errorMsg.value = "";
-    }, 15000); // 15 seconds lockout window penalty
-    return;
-  }
-
-  try {
-    const success = await authStore.login(email.value, password.value);
-    if (success) {
-      // Complete secure handover route transition
-      router.push("/");
-    } else {
-      failedAttempts.value++;
-      errorMsg.value = authStore.error || "Authentication challenge rejected.";
-    }
-  } catch (err) {
-    console.error("Critical identity provider network exception:", err);
-    errorMsg.value = "Secure routing channel disrupted.";
-  } finally {
-    // SECURITY CAPABILITY: Scrub memory reactive elements post validation run
-    password.value = "";
-  }
-};
-</script>
 
 <style scoped>
 .glass-input {
