@@ -2,22 +2,28 @@
 @tailwind components;
 @tailwind utilities;
 
-@layer utilities {
+@layer components {
   .glass {
     @apply bg-dark-800/60 backdrop-blur-md border border-gray-700/50 shadow-xl;
   }
+  
   .glass-card {
-    @apply glass rounded-2xl p-6 transition-all duration-300 hover:border-gray-600/50 hover:shadow-primary-500/10 hover:shadow-2xl;
+    /* Fixed: Inlined the glass styles here because Tailwind cannot @apply custom classes like '.glass' */
+    @apply bg-dark-800/60 backdrop-blur-md border border-gray-700/50 shadow-xl rounded-2xl p-6 transition-all duration-300 hover:border-gray-600/50 hover:shadow-primary-500/10 hover:shadow-2xl;
   }
+  
   .glass-input {
     @apply bg-dark-900/50 border border-gray-700 rounded-lg px-4 py-2 text-gray-100 focus:outline-none focus:ring-2 focus:ring-primary-500/50 focus:border-primary-500 transition-all placeholder-gray-500;
   }
+  
   .btn-primary {
     @apply bg-gradient-to-r from-primary-600 to-primary-500 text-white rounded-lg px-6 py-2.5 font-medium shadow-lg shadow-primary-500/20 hover:shadow-primary-500/40 transform hover:-translate-y-0.5 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-2 focus:ring-offset-dark-900;
   }
+  
   .btn-secondary {
     @apply bg-gray-800 text-gray-200 border border-gray-700 rounded-lg px-6 py-2.5 font-medium hover:bg-gray-700 hover:text-white transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-gray-500 focus:ring-offset-2 focus:ring-offset-dark-900;
   }
+  
   .btn-danger {
     @apply bg-gradient-to-r from-red-600 to-red-500 text-white rounded-lg px-6 py-2.5 font-medium shadow-lg shadow-red-500/20 hover:shadow-red-500/40 transform hover:-translate-y-0.5 transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-red-500 focus:ring-offset-2 focus:ring-offset-dark-900;
   }
@@ -31,11 +37,13 @@
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+/* Fixed: Replaced @apply with theme() functions since Tailwind directives often break inside vendor pseudo-elements */
 ::-webkit-scrollbar-thumb {
-  @apply bg-gray-700 rounded-full;
+  background-color: theme('colors.gray.700');
+  border-radius: theme('borderRadius.full');
 }
 ::-webkit-scrollbar-thumb:hover {
-  @apply bg-gray-600;
+  background-color: theme('colors.gray.600');
 }
 
 /* Animations */

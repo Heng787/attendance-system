@@ -17,20 +17,17 @@ async function getAll() {
 }
 
 /**
+ * Returns a single geofence zone by ID.
+ */
+async function getById(id) {
+  return GeofenceZone.findById(id);
+}
+
+/**
  * Creates a new geofence zone.
  */
 async function create(data, adminId, ip) {
   const zone = await GeofenceZone.create(data);
-
-  await auditLog({
-    adminId,
-    action: 'GEOFENCE_CREATED',
-    targetCollection: 'geofencezones',
-    targetId: zone._id,
-    before: null,
-    after: zone.toObject(),
-    ip,
-  });
 
   return zone;
 }
@@ -46,22 +43,11 @@ async function update(id, data, adminId, ip) {
     throw err;
   }
 
-  const before = zone.toObject();
   const updated = await GeofenceZone.findByIdAndUpdate(
     id,
     { $set: data },
     { new: true, runValidators: true }
   );
-
-  await auditLog({
-    adminId,
-    action: 'GEOFENCE_UPDATED',
-    targetCollection: 'geofencezones',
-    targetId: id,
-    before,
-    after: updated.toObject(),
-    ip,
-  });
 
   return updated;
 }
@@ -77,20 +63,9 @@ async function remove(id, adminId, ip) {
     throw err;
   }
 
-  const before = zone.toObject();
   await GeofenceZone.findByIdAndDelete(id);
-
-  await auditLog({
-    adminId,
-    action: 'GEOFENCE_DELETED',
-    targetCollection: 'geofencezones',
-    targetId: id,
-    before,
-    after: null,
-    ip,
-  });
 
   return { deleted: true };
 }
 
-module.exports = { getAll, create, update, remove };
+module.exports = { getAll, getById, create, update, remove };

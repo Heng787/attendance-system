@@ -44,6 +44,7 @@ async function create(req, res, next) {
   try {
     const data = geofenceSchema.parse(req.body);
     const zone = await geofenceService.create(data, req.user.userId, req.ip);
+    req._auditAfter = zone.toObject();
     return res.status(201).json({ success: true, data: zone });
   } catch (err) {
     next(err);
@@ -57,7 +58,13 @@ async function update(req, res, next) {
   try {
     objectIdSchema.parse(req.params.id);
     const data = updateGeofenceSchema.parse(req.body);
+    
+    // Capture before state
+    const beforeObj = await geofenceService.getById(req.params.id);
+    req._auditBefore = beforeObj ? beforeObj.toObject() : null;
+
     const zone = await geofenceService.update(req.params.id, data, req.user.userId, req.ip);
+    req._auditAfter = zone.toObject();
     return res.status(200).json({ success: true, data: zone });
   } catch (err) {
     next(err);
@@ -70,7 +77,13 @@ async function update(req, res, next) {
 async function remove(req, res, next) {
   try {
     objectIdSchema.parse(req.params.id);
+
+    // Capture before state
+    const beforeObj = await geofenceService.getById(req.params.id);
+    req._auditBefore = beforeObj ? beforeObj.toObject() : null;
+
     const result = await geofenceService.remove(req.params.id, req.user.userId, req.ip);
+    req._auditAfter = null;
     return res.status(200).json({ success: true, data: result });
   } catch (err) {
     next(err);

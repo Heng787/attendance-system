@@ -77,16 +77,6 @@ async function approve(id, reviewedBy, ip) {
   request.reviewedBy = reviewedBy;
   await request.save();
 
-  await auditLog({
-    adminId: reviewedBy,
-    action: 'OVERTIME_APPROVED',
-    targetCollection: 'overtimerequests',
-    targetId: id,
-    before,
-    after: request.toObject(),
-    ip,
-  });
-
   return request;
 }
 
@@ -110,16 +100,6 @@ async function reject(id, reviewedBy, ip) {
   request.status = 'REJECTED';
   request.reviewedBy = reviewedBy;
   await request.save();
-
-  await auditLog({
-    adminId: reviewedBy,
-    action: 'OVERTIME_REJECTED',
-    targetCollection: 'overtimerequests',
-    targetId: id,
-    before,
-    after: request.toObject(),
-    ip,
-  });
 
   return request;
 }

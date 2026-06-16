@@ -6,39 +6,55 @@
  *          ../audit/audit.service.js, bcrypt, crypto
  */
 
-'use strict';
+"use strict";
 
-const crypto = require('crypto');
-const bcrypt = require('bcryptjs');
-const Employee = require('./employee.model');
-const Department = require('./department.model');
-const Shift = require('./shift.model');
-const { auditLog } = require('../audit/audit.service');
+const crypto = require("crypto");
+const bcrypt = require("bcryptjs");
+const Employee = require("./employee.model");
+const Department = require("./department.model");
+const Shift = require("./shift.model");
+const { auditLog } = require("../audit/audit.service");
 
 const BCRYPT_ROUNDS = 12;
 
 /**
  * Returns paginated list of employees with optional filters.
  */
-async function getAll({ page = 1, limit = 20, dept, role, isActive, search } = {}) {
+async function getAll({
+  page = 1,
+  limit = 20,
+  dept,
+  role,
+  isActive,
+  search,
+} = {}) {
   const query = {};
 
   if (dept) query.department = dept;
-  if (role) query.role = role;
-  if (isActive !== undefined) query.isActive = isActive === 'true' || isActive === true;
+  if (role) {
+    if (typeof role === "string" && role.includes(",")) {
+      query.role = { $in: role.split(",") };
+    } else if (Array.isArray(role)) {
+      query.role = { $in: role };
+    } else {
+      query.role = role;
+    }
+  }
+  if (isActive !== undefined)
+    query.isActive = isActive === "true" || isActive === true;
   if (search) {
     query.$or = [
-      { name: { $regex: search, $options: 'i' } },
-      { email: { $regex: search, $options: 'i' } },
+      { name: { $regex: search, $options: "i" } },
+      { email: { $regex: search, $options: "i" } },
     ];
   }
 
   const skip = (parseInt(page, 10) - 1) * parseInt(limit, 10);
   const [employees, total] = await Promise.all([
     Employee.find(query)
-      .select('-passwordHash -qrToken')
-      .populate('department', 'name')
-      .populate('shift', 'name startTime endTime')
+      .select("-passwordHash -qrToken")
+      .populate("department", "name")
+      .populate("shift", "name startTime endTime")
       .skip(skip)
       .limit(parseInt(limit, 10))
       .lean(),
@@ -61,12 +77,12 @@ async function getAll({ page = 1, limit = 20, dept, role, isActive, search } = {
  */
 async function getById(id) {
   const employee = await Employee.findById(id)
-    .select('-passwordHash')
-    .populate('department', 'name managerId')
-    .populate('shift');
+    .select("-passwordHash")
+    .populate("department", "name managerId")
+    .populate("shift");
 
   if (!employee) {
-    const err = new Error('Employee not found.');
+    const err = new Error("Employee not found.");
     err.status = 404;
     throw err;
   }
@@ -82,7 +98,7 @@ async function create(data, adminId, ip) {
 
   const existing = await Employee.findOne({ email: data.email.toLowerCase() });
   if (existing) {
-    const err = new Error('An employee with this email already exists.');
+    const err = new Error("An employee with this email already exists.");
     err.status = 409;
     throw err;
   }
@@ -91,16 +107,6 @@ async function create(data, adminId, ip) {
   const qrToken = crypto.randomUUID();
 
   const employee = await Employee.create({ ...rest, passwordHash, qrToken });
-
-  await auditLog({
-    adminId,
-    action: 'EMPLOYEE_CREATED',
-    targetCollection: 'employees',
-    targetId: employee._id,
-    before: null,
-    after: { ...employee.toObject(), passwordHash: '[REDACTED]' },
-    ip,
-  });
 
   return employee;
 }
@@ -111,7 +117,7 @@ async function create(data, adminId, ip) {
 async function update(id, data, adminId, ip) {
   const employee = await Employee.findById(id);
   if (!employee) {
-    const err = new Error('Employee not found.');
+    const err = new Error("Employee not found.");
     err.status = 404;
     throw err;
   }
@@ -123,20 +129,14 @@ async function update(id, data, adminId, ip) {
     rest.passwordHash = await bcrypt.hash(password, BCRYPT_ROUNDS);
   }
 
-  const updated = await Employee.findByIdAndUpdate(id, { $set: rest }, { new: true, runValidators: true })
-    .select('-passwordHash')
-    .populate('department', 'name')
-    .populate('shift', 'name startTime endTime');
-
-  await auditLog({
-    adminId,
-    action: 'EMPLOYEE_UPDATED',
-    targetCollection: 'employees',
-    targetId: id,
-    before: { ...before, passwordHash: '[REDACTED]' },
-    after: updated.toObject(),
-    ip,
-  });
+  const updated = await Employee.findByIdAndUpdate(
+    id,
+    { $set: rest },
+    { new: true, runValidators: true },
+  )
+    .select("-passwordHash")
+    .populate("department", "name")
+    .populate("shift", "name startTime endTime");
 
   return updated;
 }
@@ -147,7 +147,7 @@ async function update(id, data, adminId, ip) {
 async function deactivate(id, adminId, ip) {
   const employee = await Employee.findById(id);
   if (!employee) {
-    const err = new Error('Employee not found.');
+    const err = new Error("Employee not found.");
     err.status = 404;
     throw err;
   }
@@ -155,16 +155,6 @@ async function deactivate(id, adminId, ip) {
   const before = employee.toObject();
   employee.isActive = false;
   await employee.save();
-
-  await auditLog({
-    adminId,
-    action: 'EMPLOYEE_DEACTIVATED',
-    targetCollection: 'employees',
-    targetId: id,
-    before: { ...before, passwordHash: '[REDACTED]' },
-    after: { isActive: false },
-    ip,
-  });
 
   return employee;
 }
@@ -176,7 +166,7 @@ async function deactivate(id, adminId, ip) {
 async function regenerateQR(id, adminId, ip) {
   const employee = await Employee.findById(id);
   if (!employee) {
-    const err = new Error('Employee not found.');
+    const err = new Error("Employee not found.");
     err.status = 404;
     throw err;
   }
@@ -186,16 +176,6 @@ async function regenerateQR(id, adminId, ip) {
 
   employee.qrToken = newToken;
   await employee.save();
-
-  await auditLog({
-    adminId,
-    action: 'EMPLOYEE_QR_REGENERATED',
-    targetCollection: 'employees',
-    targetId: id,
-    before,
-    after: { qrToken: newToken },
-    ip,
-  });
 
   return { qrToken: newToken };
 }
@@ -214,13 +194,67 @@ async function getShifts() {
   return Shift.find({}).lean();
 }
 
-module.exports = { 
-  getAll, 
-  getById, 
-  create, 
-  update, 
-  deactivate, 
+/**
+ * Creates a new shift.
+ */
+async function createShift(data) {
+  return Shift.create(data);
+}
+
+/**
+ * Updates a shift.
+ */
+async function updateShift(id, data) {
+  const shift = await Shift.findByIdAndUpdate(
+    id,
+    { $set: data },
+    { new: true, runValidators: true },
+  );
+  if (!shift) {
+    const err = new Error("Shift not found.");
+    err.status = 404;
+    throw err;
+  }
+  return shift;
+}
+
+/**
+ * Deletes a shift.
+ */
+async function removeShift(id) {
+  const shift = await Shift.findByIdAndDelete(id);
+  if (!shift) {
+    const err = new Error("Shift not found.");
+    err.status = 404;
+    throw err;
+  }
+  return shift;
+}
+
+/**
+ * Permanently deletes an employee.
+ */
+async function remove(id, adminId, ip) {
+  const employee = await Employee.findByIdAndDelete(id);
+  if (!employee) {
+    const err = new Error("Employee not found.");
+    err.status = 404;
+    throw err;
+  }
+  return employee;
+}
+
+module.exports = {
+  getAll,
+  getById,
+  create,
+  update,
+  deactivate,
+  remove,
   regenerateQR,
   getDepartments,
-  getShifts
+  getShifts,
+  createShift,
+  updateShift,
+  removeShift,
 };

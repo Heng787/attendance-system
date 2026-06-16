@@ -164,15 +164,6 @@ async function approve(requestId, reviewedBy, reviewNote) {
     request._id.toString()
   );
 
-  await auditLog({
-    adminId: reviewedBy,
-    action: 'LEAVE_APPROVED',
-    targetCollection: 'leaverequests',
-    targetId: requestId,
-    before: { status: 'PENDING' },
-    after: { status: 'APPROVED', reviewedBy },
-  });
-
   return request;
 }
 
@@ -202,15 +193,6 @@ async function reject(requestId, reviewedBy, reviewNote) {
     request._id.toString(),
     reviewNote
   );
-
-  await auditLog({
-    adminId: reviewedBy,
-    action: 'LEAVE_REJECTED',
-    targetCollection: 'leaverequests',
-    targetId: requestId,
-    before: { status: 'PENDING' },
-    after: { status: 'REJECTED', reviewedBy, reviewNote },
-  });
 
   return request;
 }
