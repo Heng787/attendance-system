@@ -5,18 +5,18 @@
  * @depends ../auth/auth.service.js, zod
  */
 
-'use strict';
+"use strict";
 
-const { z } = require('zod');
-const authService = require('./auth.service');
+const { z } = require("zod");
+const authService = require("./auth.service");
 
 const loginSchema = z.object({
-  email: z.string().email('Invalid email format'),
-  password: z.string().min(1, 'Password is required'),
+  email: z.string().email("Invalid email format"),
+  password: z.string().min(1, "Password is required"),
 });
 
 const refreshSchema = z.object({
-  refreshToken: z.string().min(1, 'Refresh token is required'),
+  refreshToken: z.string().min(1, "Refresh token is required"),
 });
 
 /**

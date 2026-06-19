@@ -6,33 +6,33 @@
  * @depends mongoose, bcrypt, @attendance/shared/constants/roles
  */
 
-'use strict';
+"use strict";
 
-const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
-const ROLES = require('@attendance/shared/constants/roles');
+const mongoose = require("mongoose");
+const bcrypt = require("bcryptjs");
+const ROLES = require("@attendance/shared/constants/roles");
 
 // Register related models for populate()
-require('./department.model');
-require('./shift.model');
+require("./department.model");
+require("./shift.model");
 
 const employeeSchema = new mongoose.Schema(
   {
     name: {
       type: String,
-      required: [true, 'Name is required'],
+      required: [true, "Name is required"],
       trim: true,
     },
     email: {
       type: String,
-      required: [true, 'Email is required'],
+      required: [true, "Email is required"],
       unique: true,
       lowercase: true,
       trim: true,
     },
     passwordHash: {
       type: String,
-      required: [true, 'Password hash is required'],
+      required: [true, "Password hash is required"],
     },
     phone: {
       type: String,
@@ -45,14 +45,21 @@ const employeeSchema = new mongoose.Schema(
     },
     department: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'Department',
+      ref: "Department",
       default: null,
     },
-    shift: {
-      type: mongoose.Schema.Types.ObjectId,
-      ref: 'Shift',
-      default: null,
-    },
+    shifts: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "Shift",
+      },
+    ],
+    geofenceZones: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: "GeofenceZone",
+      },
+    ],
     isActive: {
       type: Boolean,
       default: true,
@@ -72,7 +79,7 @@ const employeeSchema = new mongoose.Schema(
     timestamps: true,
     toJSON: { virtuals: true },
     toObject: { virtuals: true },
-  }
+  },
 );
 
 // --- Indexes ---
@@ -80,7 +87,7 @@ const employeeSchema = new mongoose.Schema(
 employeeSchema.index({ isActive: 1 });
 
 // --- Virtuals ---
-employeeSchema.virtual('fullName').get(function () {
+employeeSchema.virtual("fullName").get(function () {
   return this.name;
 });
 
@@ -94,4 +101,4 @@ employeeSchema.methods.comparePassword = function (plainPassword) {
   return bcrypt.compare(plainPassword, this.passwordHash);
 };
 
-module.exports = mongoose.model('Employee', employeeSchema);
+module.exports = mongoose.model("Employee", employeeSchema);

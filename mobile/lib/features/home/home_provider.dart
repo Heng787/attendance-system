@@ -60,7 +60,8 @@ class HomeNotifier extends _$HomeNotifier {
   }
 
   Future<HomeState> _loadStatus() async {
-    final userData = await LocalStorage.getUser();
+    // 💡 FIXED HERE: Changed 'getUser()' to 'getUserInfo()' to match your local_storage.dart file
+    final userData = await LocalStorage.getUserInfo();
     final userId = userData['userId'];
     if (userId == null) return HomeState(error: 'User not found');
 

@@ -24,14 +24,12 @@ const pendingOTCount = computed(() => {
     .length;
 });
 
-// Sorted Chronological Recent Event Queue
 const recentLive = computed(() => {
   return [...(attendanceStore.live || [])]
     .sort((a, b) => new Date(b.checkIn?.time) - new Date(a.checkIn?.time))
     .slice(0, 5);
 });
 
-// Clean Humanized Relative Timestamp string computation generator
 const getRelativeTimeStr = (timeString) => {
   if (!timeString) return "-";
   const deltaMs = Date.now() - new Date(timeString).getTime();

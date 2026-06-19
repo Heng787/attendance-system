@@ -93,8 +93,13 @@ class ProfileScreen extends ConsumerWidget {
                     const Divider(height: 1),
                     _buildInfoTile(
                       Icons.schedule_outlined,
-                      'Shift',
-                      '${employee.shiftName ?? 'None'} (${employee.shiftStart ?? '--'} - ${employee.shiftEnd ?? '--'})',
+                      'Shifts',
+                      employee.shifts.isEmpty
+                          ? 'None'
+                          : employee.shifts
+                              .map((s) =>
+                                  '${s.name} (${s.startTime} - ${s.endTime})')
+                              .join('\n'),
                     ),
                     const Divider(height: 1),
                     _buildInfoTile(

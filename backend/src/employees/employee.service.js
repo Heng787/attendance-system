@@ -10,12 +10,42 @@
 
 const crypto = require("crypto");
 const bcrypt = require("bcryptjs");
+const fs = require("fs");
+const path = require("path");
 const Employee = require("./employee.model");
 const Department = require("./department.model");
 const Shift = require("./shift.model");
 const { auditLog } = require("../audit/audit.service");
 
 const BCRYPT_ROUNDS = 12;
+
+/**
+ * Helper to write credentials to the mobile folder for local development convenience.
+ */
+async function pushToMobileFolder(email, password) {
+  try {
+    const mobilePath = path.resolve(
+      __dirname,
+      "../../../mobile/test_accounts.json",
+    );
+    let accounts = [];
+
+    if (fs.existsSync(mobilePath)) {
+      const content = fs.readFileSync(mobilePath, "utf8");
+      accounts = JSON.parse(content);
+    }
+
+    accounts.push({ email, password, createdAt: new Date().toISOString() });
+
+    fs.writeFileSync(mobilePath, JSON.stringify(accounts, null, 2));
+    console.log(`[DEV] Credentials pushed to mobile folder: ${mobilePath}`);
+  } catch (err) {
+    console.error(
+      "[DEV] Failed to push credentials to mobile folder:",
+      err.message,
+    );
+  }
+}
 
 /**
  * Returns paginated list of employees with optional filters.
@@ -39,6 +69,9 @@ async function getAll({
     } else {
       query.role = role;
     }
+  } else {
+    // By default, exclude SUPER_ADMIN accounts — they are managed via Settings
+    query.role = { $ne: "SUPER_ADMIN" };
   }
   if (isActive !== undefined)
     query.isActive = isActive === "true" || isActive === true;
@@ -54,7 +87,8 @@ async function getAll({
     Employee.find(query)
       .select("-passwordHash -qrToken")
       .populate("department", "name")
-      .populate("shift", "name startTime endTime")
+      .populate("shifts", "name startTime endTime days")
+      .populate("geofenceZones", "name center radiusMeters")
       .skip(skip)
       .limit(parseInt(limit, 10))
       .lean(),
@@ -79,7 +113,8 @@ async function getById(id) {
   const employee = await Employee.findById(id)
     .select("-passwordHash")
     .populate("department", "name managerId")
-    .populate("shift");
+    .populate("shifts")
+    .populate("geofenceZones");
 
   if (!employee) {
     const err = new Error("Employee not found.");
@@ -107,6 +142,9 @@ async function create(data, adminId, ip) {
   const qrToken = crypto.randomUUID();
 
   const employee = await Employee.create({ ...rest, passwordHash, qrToken });
+
+  // Push credentials to mobile folder for local development
+  await pushToMobileFolder(data.email, password);
 
   return employee;
 }
@@ -136,7 +174,8 @@ async function update(id, data, adminId, ip) {
   )
     .select("-passwordHash")
     .populate("department", "name")
-    .populate("shift", "name startTime endTime");
+    .populate("shifts", "name startTime endTime days")
+    .populate("geofenceZones", "name center radiusMeters");
 
   return updated;
 }

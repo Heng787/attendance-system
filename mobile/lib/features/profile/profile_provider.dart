@@ -13,17 +13,22 @@ part 'profile_provider.g.dart';
 class ProfileNotifier extends _$ProfileNotifier {
   @override
   FutureOr<Employee> build() async {
-    final userData = await LocalStorage.getUser();
+    final userData = await LocalStorage.getUserInfo();
     final userId = userData['userId'];
-    if (userId == null) throw 'User ID not found';
+
+    if (userId == null) throw Exception('User ID not found');
+
     return await profileService.getProfile(userId);
   }
 
   Future<void> refresh() async {
     state = const AsyncValue.loading();
     state = await AsyncValue.guard(() async {
-      final userData = await LocalStorage.getUser();
-      return await profileService.getProfile(userData['userId']!);
+      final userData = await LocalStorage.getUserInfo();
+      final userId = userData['userId'];
+      if (userId == null) throw Exception('User ID not found');
+
+      return await profileService.getProfile(userId);
     });
   }
 }

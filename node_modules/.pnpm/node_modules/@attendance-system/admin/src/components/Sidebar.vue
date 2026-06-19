@@ -40,6 +40,7 @@ const menuItems = [
 const systemItems = [
   { name: "Geofence Zones", path: "/settings/geofence", icon: icons.geofence },
   { name: "Audit Logs", path: "/settings/audit", icon: icons.audit },
+  { name: "Settings", path: "/settings", icon: icons.gearfence },
 ];
 </script>
 <template>

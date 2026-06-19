@@ -6,6 +6,7 @@ export const useEmployeesStore = defineStore("employees", {
     employees: [],
     departments: [],
     shifts: [],
+    geofences: [],
     loading: false,
     pagination: { page: 1, totalPages: 1, total: 0 },
   }),
@@ -36,6 +37,14 @@ export const useEmployeesStore = defineStore("employees", {
         this.shifts = res.data;
       } catch (err) {
         console.error("Failed to fetch shifts", err);
+      }
+    },
+    async fetchGeofences() {
+      try {
+        const res = await api.get("/geofence");
+        this.geofences = res.data;
+      } catch (err) {
+        console.error("Failed to fetch geofences", err);
       }
     },
     async createShift(data) {

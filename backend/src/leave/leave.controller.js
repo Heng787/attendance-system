@@ -37,6 +37,12 @@ const leavePolicySchema = z.object({
   accrualType: z.enum(['UPFRONT', 'MONTHLY']).optional(),
 });
 
+const allocateBulkGloballySchema = z.object({
+  ANNUAL: z.number().min(0).nullable().optional(),
+  PERSONAL: z.number().min(0).nullable().optional(),
+  NON_PERSONAL: z.number().min(0).nullable().optional(),
+});
+
 // --- Leave Requests ---
 
 async function submitRequest(req, res, next) {
@@ -121,6 +127,14 @@ async function upsertPolicy(req, res, next) {
   } catch (err) { next(err); }
 }
 
+async function allocateBulkGlobally(req, res, next) {
+  try {
+    const data = allocateBulkGloballySchema.parse(req.body);
+    const result = await leavePolicyService.allocateBulkGlobally(data, req.user.userId, req.ip);
+    return res.status(200).json({ success: true, data: result });
+  } catch (err) { next(err); }
+}
+
 module.exports = {
   submitRequest,
   getMyRequests,
@@ -132,4 +146,5 @@ module.exports = {
   cancel,
   getPolicy,
   upsertPolicy,
+  allocateBulkGlobally,
 };

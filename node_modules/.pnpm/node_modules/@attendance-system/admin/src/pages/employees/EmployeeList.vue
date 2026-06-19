@@ -85,12 +85,17 @@ const handleFormSave = () => {
 };
 
 // Sub-level Headcount Metric Analytics Evaluators
+// Exclude SUPER_ADMIN accounts — they are managed via Settings
+const filteredEmployees = computed(() => {
+  return (employeesStore.employees || []).filter((e) => e.role !== "SUPER_ADMIN");
+});
+
 const activeHeadcount = computed(() => {
-  return (employeesStore.employees || []).filter((e) => e.isActive).length;
+  return filteredEmployees.value.filter((e) => e.isActive).length;
 });
 
 const uniqueDepartments = computed(() => {
-  const list = (employeesStore.employees || [])
+  const list = filteredEmployees.value
     .map((e) => e.department?.name)
     .filter(Boolean);
   return [...new Set(list)];
@@ -222,7 +227,7 @@ onMounted(() => {
         { key: 'department.name', label: 'Department Module' },
         { key: 'actions', label: 'Row Interventions' },
       ]"
-      :data="employeesStore.employees"
+      :data="filteredEmployees"
       :loading="employeesStore.loading"
       :pagination="employeesStore.pagination"
       @page-change="changePage"
@@ -268,7 +273,7 @@ onMounted(() => {
 
       <!-- Streamlined Administrative Actions Matrix Layout -->
       <template #cell(actions)="{ item }">
-        <div class="flex items-center gap-2">
+        <div v-if="item.role !== 'SUPER_ADMIN'" class="flex items-center gap-2">
           <button
             @click="openEditModal(item)"
             class="text-xs font-medium text-indigo-400 hover:text-indigo-300 px-2.5 py-1.5 bg-indigo-500/10 hover:bg-indigo-500/20 rounded transition-all border border-transparent hover:border-indigo-500/20"
@@ -283,6 +288,13 @@ onMounted(() => {
             Delete
           </button>
         </div>
+        <span
+          v-else
+          class="text-xs text-gray-500 italic"
+          title="Admin accounts are managed in Settings"
+        >
+          Manage in Settings
+        </span>
       </template>
     </DataTable>
 

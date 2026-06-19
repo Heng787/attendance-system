@@ -13,23 +13,26 @@ class AppException implements Exception {
 }
 
 class NetworkException extends AppException {
-  NetworkException({String message = 'No internet connection', int? statusCode})
-    : super(message, statusCode: statusCode);
+  NetworkException(
+      {String message =
+          'Server connection failed. Check if backend is running and IP is correct.',
+      int? statusCode})
+      : super(message, statusCode: statusCode);
 }
 
 class AuthException extends AppException {
   AuthException({String message = 'Unauthorized', int? statusCode})
-    : super(message, statusCode: statusCode);
+      : super(message, statusCode: statusCode);
 }
 
 class ForbiddenException extends AppException {
   ForbiddenException({String message = 'Access forbidden', int? statusCode})
-    : super(message, statusCode: statusCode);
+      : super(message, statusCode: statusCode);
 }
 
 class GeofenceException extends AppException {
   GeofenceException({String message = 'Outside work zone', int? statusCode})
-    : super(message, statusCode: statusCode);
+      : super(message, statusCode: statusCode);
 }
 
 class ValidationException extends AppException {

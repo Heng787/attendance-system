@@ -2,7 +2,7 @@
 // Purpose: API endpoints and route names
 // Depends on: None
 
-const String kBaseUrl = 'http://localhost:5000/api';
+const String kBaseUrl = 'http://192.168.1.102:3000/api';
 const String kAccessTokenKey = 'access_token';
 const String kRefreshTokenKey = 'refresh_token';
 const String kUserIdKey = 'user_id';

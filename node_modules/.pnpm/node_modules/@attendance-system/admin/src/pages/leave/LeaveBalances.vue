@@ -9,12 +9,14 @@ const leaveStore = useLeaveStore();
 const isModalOpen = ref(false);
 const isSubmitting = ref(false);
 
-// Stores values for all types concurrently
-const form = reactive({
-  annual_leave: null,
-  permission_personal: null,
-  permission_non_personal: null,
+// Initial form state factory for easy resetting
+const initialFormState = () => ({
+  ANNUAL: null,
+  PERSONAL: null,
+  NON_PERSONAL: null,
 });
+
+const form = reactive(initialFormState());
 
 onMounted(() => {
   leaveStore.fetchBalances();
@@ -22,27 +24,21 @@ onMounted(() => {
 
 const closeModal = () => {
   isModalOpen.value = false;
-  form.annual_leave = null;
-  form.permission_personal = null;
-  form.permission_non_personal = null;
+  // Reset form cleanly without repeating keys
+  Object.assign(form, initialFormState());
 };
 
 // Handle Form Submission from the Card
 const submitAllocation = async () => {
   isSubmitting.value = true;
   try {
-    // If store supports multi-allocation payload
     if (leaveStore.allocateBulkGlobally) {
       await leaveStore.allocateBulkGlobally({ ...form });
+    } else if (leaveStore.updateLocalBalances) {
+      // FIX: Call a Pinia store action instead of mutating state locally
+      leaveStore.updateLocalBalances({ ...form });
     } else {
-      // Local reactive iteration simulation matching all keys
-      leaveStore.balances.forEach((b) => {
-        const addedDays = form[b.type];
-        if (addedDays && addedDays > 0) {
-          b.allocated += addedDays;
-          b.remaining = b.allocated - b.used;
-        }
-      });
+      console.warn("No appropriate store action found for allocation.");
     }
     closeModal();
   } catch (error) {
@@ -52,31 +48,25 @@ const submitAllocation = async () => {
   }
 };
 
-// Subtotal Filters
-const totalAnnualRemaining = computed(() => {
+// Reusable helper function for subtotals
+const getRemainingByType = (type) => {
   return (
     leaveStore.balances
-      ?.filter((b) => b.type === "annual_leave")
+      ?.filter((b) => b.type === type)
       .reduce((sum, item) => sum + (item.remaining || 0), 0) || 0
   );
-});
+};
 
-const totalPersonalRemaining = computed(() => {
-  return (
-    leaveStore.balances
-      ?.filter((b) => b.type === "permission_personal")
-      .reduce((sum, item) => sum + (item.remaining || 0), 0) || 0
-  );
-});
-
-const totalNonPersonalRemaining = computed(() => {
-  return (
-    leaveStore.balances
-      ?.filter((b) => b.type === "permission_non_personal")
-      .reduce((sum, item) => sum + (item.remaining || 0), 0) || 0
-  );
-});
+// Clean, readable computed subtotals
+const totalAnnualRemaining = computed(() => getRemainingByType("ANNUAL"));
+const totalPersonalRemaining = computed(() =>
+  getRemainingByType("PERSONAL"),
+);
+const totalNonPersonalRemaining = computed(() =>
+  getRemainingByType("NON_PERSONAL"),
+);
 </script>
+
 <template>
   <div>
     <div
@@ -160,7 +150,7 @@ const totalNonPersonalRemaining = computed(() => {
               >
             </label>
             <input
-              v-model.number="form.annual_leave"
+              v-model.number="form.ANNUAL"
               type="number"
               min="0"
               placeholder="0 days"
@@ -179,7 +169,7 @@ const totalNonPersonalRemaining = computed(() => {
               >
             </label>
             <input
-              v-model.number="form.permission_personal"
+              v-model.number="form.PERSONAL"
               type="number"
               min="0"
               placeholder="0 days"
@@ -198,7 +188,7 @@ const totalNonPersonalRemaining = computed(() => {
               >
             </label>
             <input
-              v-model.number="form.permission_non_personal"
+              v-model.number="form.NON_PERSONAL"
               type="number"
               min="0"
               placeholder="0 days"

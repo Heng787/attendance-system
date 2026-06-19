@@ -1,10 +1,10 @@
 // Feature: App Router
 // Purpose: GoRouter configuration for the application
 // Depends on: go_router, flutter/material.dart, core/constants.dart, core/local_storage.dart
-
+import 'package:attendance_mobile/core/constants.dart';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
-import '../core/constants.dart';
+
 import '../core/local_storage.dart';
 import 'main_shell.dart';
 

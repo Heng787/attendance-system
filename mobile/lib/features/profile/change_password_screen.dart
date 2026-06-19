@@ -85,8 +85,9 @@ class _ChangePasswordScreenState extends State<ChangePasswordScreen> {
                 validator: (val) {
                   if (val == null || val.isEmpty) return 'Required';
                   if (val.length < 8) return 'Min 8 characters';
-                  if (!RegExp(r'^(?=.*[A-Z])(?=.*[0-9])').hasMatch(val))
+                  if (!RegExp(r'^(?=.*[A-Z])(?=.*[0-9])').hasMatch(val)) {
                     return 'Need 1 uppercase and 1 number';
+                  }
                   return null;
                 },
               ),

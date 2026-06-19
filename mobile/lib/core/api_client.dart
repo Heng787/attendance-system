@@ -1,9 +1,9 @@
 // Feature: API Client
 // Purpose: Dio instance configuration with interceptors for JWT and error handling
 // Depends on: dio, core/constants.dart, core/local_storage.dart, core/exceptions.dart
-
+import 'package:attendance_mobile/core/constants.dart';
 import 'package:dio/dio.dart';
-import 'constants.dart';
+
 import 'local_storage.dart';
 import 'exceptions.dart';
 
@@ -39,7 +39,10 @@ Dio _createDio() {
               if (refreshResponse.statusCode == 200) {
                 final newAccess = refreshResponse.data['accessToken'];
                 final newRefresh = refreshResponse.data['refreshToken'];
-                await LocalStorage.saveTokens(newAccess, newRefresh);
+
+                // 💡 FIXED HERE: Changed positional arguments to named parameters
+                await LocalStorage.saveTokens(
+                    access: newAccess, refresh: newRefresh);
 
                 // Retry original request
                 e.requestOptions.headers['Authorization'] = 'Bearer $newAccess';
@@ -80,7 +83,9 @@ Dio _createDio() {
           return handler.reject(
             DioException(
               requestOptions: e.requestOptions,
-              error: NetworkException(),
+              error: NetworkException(
+                  message:
+                      'Connection Error: ${e.message ?? e.error ?? "Unknown"}'),
             ),
           );
         }

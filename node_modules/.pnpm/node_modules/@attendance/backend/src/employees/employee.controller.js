@@ -31,7 +31,14 @@ const createEmployeeSchema = z.object({
   phone: z.string().optional(),
   role: z.enum(Object.values(ROLES)).default(ROLES.EMPLOYEE),
   department: objectIdOrEmptySchema,
-  shift: objectIdOrEmptySchema,
+  shifts: z
+    .array(z.string().regex(/^[0-9a-fA-F]{24}$/))
+    .optional()
+    .default([]),
+  geofenceZones: z
+    .array(z.string().regex(/^[0-9a-fA-F]{24}$/))
+    .optional()
+    .default([]),
   isActive: z.boolean().optional(),
   fcmToken: z.string().optional(),
 });

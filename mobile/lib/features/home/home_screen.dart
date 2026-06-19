@@ -1,13 +1,14 @@
 // Feature: Home Screen
 // Purpose: Primary screen for check-in/out and live clock
 // Depends on: flutter/material.dart, flutter_riverpod, home_provider.dart, shared/widgets/status_chip.dart, shared/utils/date_utils.dart
-
+import 'package:intl/intl.dart';
 import 'dart:async';
 import 'package:attendance_mobile/models/models.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'home_provider.dart';
+import '../profile/profile_provider.dart';
 import '../../shared/widgets/status_chip.dart';
 import '../../shared/widgets/primary_button.dart';
 import '../../shared/widgets/empty_state.dart';
@@ -93,6 +94,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   Widget build(BuildContext context) {
     final homeAsync = ref.watch(homeNotifierProvider);
+    final profileAsync = ref.watch(profileNotifierProvider);
 
     return homeAsync.when(
       loading: () => const Center(child: CircularProgressIndicator()),
@@ -137,12 +139,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             fontSize: 14,
                           ),
                         ),
-                        const Text(
-                          'Employee', // Should be dynamic name
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
+                        profileAsync.when(
+                          data: (employee) => Text(
+                            employee.name.isEmpty ? 'Employee' : employee.name,
+                            style: const TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                            ),
                           ),
+                          loading: () => const Text('Loading...'),
+                          error: (_, __) => const Text('Employee'),
                         ),
                       ],
                     ),
@@ -163,7 +169,27 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                       formatDate(_now),
                     ),
                     const SizedBox(width: 8),
-                    _buildInfoChip(Icons.access_time_outlined, '08:00 – 17:00'),
+                    profileAsync.maybeWhen(
+                      data: (employee) {
+                        // Fixed logic: extract fields from single shift profile parameters
+                        if (employee.shiftId == null ||
+                            employee.shiftStart == null) {
+                          return _buildInfoChip(
+                              Icons.access_time_outlined, 'No shift today');
+                        }
+
+                        final startTime = employee.shiftStart ?? '--:--';
+                        final endTime = employee.shiftEnd ?? '--:--';
+                        final shiftName = employee.shiftName ?? 'Shift';
+
+                        return _buildInfoChip(
+                          Icons.access_time_outlined,
+                          '$shiftName: $startTime - $endTime',
+                        );
+                      },
+                      orElse: () => _buildInfoChip(
+                          Icons.access_time_outlined, '--:-- - --:--'),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 48),
@@ -272,7 +298,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                             StatusChip(status: state.status),
                             const SizedBox(width: 8),
                             Text(
-                              'since ${formatTime(state.checkInTime!)}',
+                              state.checkInTime != null
+                                  ? 'since ${formatTime(state.checkInTime!)}'
+                                  : 'since --:--',
                               style: const TextStyle(
                                 color: AppTheme.textSecondary,
                               ),

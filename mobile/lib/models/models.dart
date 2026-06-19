@@ -12,10 +12,8 @@ class Employee {
   final String role;
   final String? departmentId;
   final String? departmentName;
-  final String? shiftId;
-  final String? shiftName;
-  final String? shiftStart;
-  final String? shiftEnd;
+  final List<Shift> shifts;
+  final List<GeofenceZone> geofenceZones;
   final bool isActive;
   final DateTime createdAt;
 
@@ -27,29 +25,94 @@ class Employee {
     required this.role,
     this.departmentId,
     this.departmentName,
-    this.shiftId,
-    this.shiftName,
-    this.shiftStart,
-    this.shiftEnd,
+    required this.shifts,
+    required this.geofenceZones,
     required this.isActive,
     required this.createdAt,
   });
 
   factory Employee.fromJson(Map<String, dynamic> json) {
+    var shiftList = json['shifts'] as List? ?? [];
+    List<Shift> parsedShifts = shiftList.map((s) => Shift.fromJson(s)).toList();
+
+    var zoneList = json['geofenceZones'] as List? ?? [];
+    List<GeofenceZone> parsedZones =
+        zoneList.map((z) => GeofenceZone.fromJson(z)).toList();
+
     return Employee(
-      id: json['_id'],
-      name: json['name'],
-      email: json['email'],
+      id: json['_id'] ?? '',
+      name: json['name'] ?? '',
+      email: json['email'] ?? '',
       phone: json['phone'] ?? '',
-      role: json['role'],
-      departmentId: json['departmentId']?['_id'],
-      departmentName: json['departmentId']?['name'],
-      shiftId: json['shiftId']?['_id'],
-      shiftName: json['shiftId']?['name'],
-      shiftStart: json['shiftId']?['startTime'],
-      shiftEnd: json['shiftId']?['endTime'],
+      role: json['role'] ?? '',
+      departmentId: json['department']?['_id'],
+      departmentName: json['department']?['name'],
+      shifts: parsedShifts,
+      geofenceZones: parsedZones,
       isActive: json['isActive'] ?? true,
-      createdAt: DateTime.parse(json['createdAt']).toLocal(),
+      createdAt: json['createdAt'] != null
+          ? DateTime.parse(json['createdAt']).toLocal()
+          : DateTime.now(),
+    );
+  }
+
+  get shiftId => null;
+
+  get shiftStart => null;
+
+  Object? get shiftEnd => null;
+
+  Object? get shiftName => null;
+}
+
+class Shift {
+  final String id;
+  final String name;
+  final String startTime;
+  final String endTime;
+  final List<String> days;
+
+  Shift({
+    required this.id,
+    required this.name,
+    required this.startTime,
+    required this.endTime,
+    required this.days,
+  });
+
+  factory Shift.fromJson(Map<String, dynamic> json) {
+    return Shift(
+      id: json['_id'] ?? '',
+      name: json['name'] ?? '',
+      startTime: json['startTime'] ?? '',
+      endTime: json['endTime'] ?? '',
+      days: List<String>.from(json['days'] ?? []),
+    );
+  }
+}
+
+class GeofenceZone {
+  final String id;
+  final String name;
+  final double lat;
+  final double lng;
+  final double radius;
+
+  GeofenceZone({
+    required this.id,
+    required this.name,
+    required this.lat,
+    required this.lng,
+    required this.radius,
+  });
+
+  factory GeofenceZone.fromJson(Map<String, dynamic> json) {
+    return GeofenceZone(
+      id: json['_id'] ?? '',
+      name: json['name'] ?? '',
+      lat: (json['center']?['lat'] as num?)?.toDouble() ?? 0.0,
+      lng: (json['center']?['lng'] as num?)?.toDouble() ?? 0.0,
+      radius: (json['radiusMeters'] as num?)?.toDouble() ?? 0.0,
     );
   }
 }
@@ -78,16 +141,22 @@ class AttendanceLog {
   });
 
   factory AttendanceLog.fromJson(Map<String, dynamic> json) {
-    return AttendanceLog(
-      id: json['_id'],
-      employeeId: json['employeeId'] is String
+    String parsedEmployeeId = '';
+    if (json['employeeId'] != null) {
+      parsedEmployeeId = json['employeeId'] is String
           ? json['employeeId']
-          : json['employeeId']['_id'],
-      status: json['status'],
-      date: DateTime.parse(json['date']).toLocal(),
-      checkIn: json['checkIn'] != null
-          ? CheckInOut.fromJson(json['checkIn'])
-          : null,
+          : (json['employeeId']['_id'] ?? '');
+    }
+
+    return AttendanceLog(
+      id: json['_id'] ?? '',
+      employeeId: parsedEmployeeId,
+      status: json['status'] ?? 'ABSENT',
+      date: json['date'] != null
+          ? DateTime.parse(json['date']).toLocal()
+          : DateTime.now(),
+      checkIn:
+          json['checkIn'] != null ? CheckInOut.fromJson(json['checkIn']) : null,
       checkOut: json['checkOut'] != null
           ? CheckInOut.fromJson(json['checkOut'])
           : null,
@@ -113,9 +182,11 @@ class CheckInOut {
 
   factory CheckInOut.fromJson(Map<String, dynamic> json) {
     return CheckInOut(
-      time: DateTime.parse(json['time']).toLocal(),
-      lat: (json['lat'] as num).toDouble(),
-      lng: (json['lng'] as num).toDouble(),
+      time: json['time'] != null
+          ? DateTime.parse(json['time']).toLocal()
+          : DateTime.now(),
+      lat: json['lat'] != null ? (json['lat'] as num).toDouble() : 0.0,
+      lng: json['lng'] != null ? (json['lng'] as num).toDouble() : 0.0,
       method: json['method'] ?? 'TAP',
     );
   }
@@ -149,20 +220,31 @@ class LeaveRequest {
   });
 
   factory LeaveRequest.fromJson(Map<String, dynamic> json) {
-    return LeaveRequest(
-      id: json['_id'],
-      employeeId: json['employeeId'] is String
+    String parsedEmployeeId = '';
+    if (json['employeeId'] != null) {
+      parsedEmployeeId = json['employeeId'] is String
           ? json['employeeId']
-          : json['employeeId']['_id'],
-      type: json['type'],
-      status: json['status'],
-      startDate: DateTime.parse(json['startDate']).toLocal(),
-      endDate: DateTime.parse(json['endDate']).toLocal(),
-      totalDays: json['totalDays'],
-      reason: json['reason'],
+          : (json['employeeId']['_id'] ?? '');
+    }
+
+    return LeaveRequest(
+      id: json['_id'] ?? '',
+      employeeId: parsedEmployeeId,
+      type: json['type'] ?? '',
+      status: json['status'] ?? 'PENDING',
+      startDate: json['startDate'] != null
+          ? DateTime.parse(json['startDate']).toLocal()
+          : DateTime.now(),
+      endDate: json['endDate'] != null
+          ? DateTime.parse(json['endDate']).toLocal()
+          : DateTime.now(),
+      totalDays: json['totalDays'] ?? 0,
+      reason: json['reason'] ?? '',
       documentUrl: json['documentUrl'],
       reviewNote: json['reviewNote'],
-      createdAt: DateTime.parse(json['createdAt']).toLocal(),
+      createdAt: json['createdAt'] != null
+          ? DateTime.parse(json['createdAt']).toLocal()
+          : DateTime.now(),
     );
   }
 }
@@ -188,12 +270,12 @@ class LeaveBalance {
 
   factory LeaveBalance.fromJson(Map<String, dynamic> json) {
     return LeaveBalance(
-      id: json['_id'],
-      employeeId: json['employeeId'],
-      type: json['type'],
-      year: json['year'],
-      allocated: json['allocated'],
-      used: json['used'],
+      id: json['_id'] ?? '',
+      employeeId: json['employeeId'] ?? '',
+      type: json['type'] ?? '',
+      year: json['year'] ?? DateTime.now().year,
+      allocated: json['allocated'] ?? 0,
+      used: json['used'] ?? 0,
     );
   }
 }
@@ -217,12 +299,14 @@ class OvertimeRequest {
 
   factory OvertimeRequest.fromJson(Map<String, dynamic> json) {
     return OvertimeRequest(
-      id: json['_id'],
-      employeeId: json['employeeId'],
-      attendanceLogId: json['attendanceLogId'],
-      status: json['status'],
-      overtimeMinutes: json['overtimeMinutes'],
-      createdAt: DateTime.parse(json['createdAt']).toLocal(),
+      id: json['_id'] ?? '',
+      employeeId: json['employeeId'] ?? '',
+      attendanceLogId: json['attendanceLogId'] ?? '',
+      status: json['status'] ?? 'PENDING',
+      overtimeMinutes: json['overtimeMinutes'] ?? 0,
+      createdAt: json['createdAt'] != null
+          ? DateTime.parse(json['createdAt']).toLocal()
+          : DateTime.now(),
     );
   }
 }
@@ -244,10 +328,12 @@ class AppNotification {
 
   factory AppNotification.fromJson(Map<String, dynamic> json) {
     return AppNotification(
-      title: json['title'],
-      body: json['body'],
-      type: json['type'],
-      createdAt: DateTime.parse(json['createdAt']).toLocal(),
+      title: json['title'] ?? '',
+      body: json['body'] ?? '',
+      type: json['type'] ?? 'INFO',
+      createdAt: json['createdAt'] != null
+          ? DateTime.parse(json['createdAt']).toLocal()
+          : DateTime.now(),
       isRead: json['isRead'] ?? false,
     );
   }

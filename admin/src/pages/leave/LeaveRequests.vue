@@ -244,9 +244,9 @@ onMounted(() => {
           class="w-full bg-gray-900 border border-gray-700 rounded-lg px-3 py-2 text-sm text-gray-100 focus:outline-none focus:border-indigo-500"
         >
           <option value="">All Categories</option>
-          <option value="annual_leave">Annual Leave</option>
-          <option value="permission_personal">Personal Reasons</option>
-          <option value="permission_non_personal">Non-Personal Reasons</option>
+          <option value="ANNUAL">Annual Leave</option>
+          <option value="PERSONAL">Personal Reasons</option>
+          <option value="NON_PERSONAL">Non-Personal Reasons</option>
         </select>
       </div>
 

@@ -27,6 +27,7 @@ router.patch('/:id/cancel', requireRole(EMPLOYEE), logAudit('LEAVE_CANCELLED'), 
 // --- Admin routes ---
 router.get('/requests', requireRole(MANAGER, HR, SUPER_ADMIN), controller.getRequests);
 router.get('/balances', requireRole(HR, SUPER_ADMIN), controller.getBalances);
+router.post('/balances/allocate-bulk', requireRole(HR, SUPER_ADMIN), logAudit('LEAVE_BALANCES_BULK_ALLOCATED'), controller.allocateBulkGlobally);
 router.patch('/:id/approve', requireRole(MANAGER, HR, SUPER_ADMIN), logAudit('LEAVE_APPROVED'), controller.approve);
 router.patch('/:id/reject', requireRole(MANAGER, HR, SUPER_ADMIN), logAudit('LEAVE_REJECTED'), controller.reject);
 

@@ -1,7 +1,3 @@
-// Feature: Offline Banner
-// Purpose: Display a banner when there is no internet connection
-// Depends on: flutter/material.dart, connectivity_plus
-
 import 'package:flutter/material.dart';
 import 'package:connectivity_plus/connectivity_plus.dart';
 
@@ -20,13 +16,14 @@ class _OfflineBannerState extends State<OfflineBanner> {
   void initState() {
     super.initState();
     _initConnectivity();
-    _connectivity.onConnectivityChanged.listen(_updateConnectionStatus);
+    _connectivity.onConnectivityChanged.listen(_updateConnectionStatus as void
+        Function(List<ConnectivityResult> event)?);
   }
 
   Future<void> _initConnectivity() async {
     try {
       final result = await _connectivity.checkConnectivity();
-      _updateConnectionStatus(result);
+      _updateConnectionStatus(result as ConnectivityResult);
     } catch (e) {
       debugPrint('Connectivity Error: $e');
     }

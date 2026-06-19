@@ -81,10 +81,15 @@ const router = createRouter({
 router.beforeEach((to, from, next) => {
   const authStore = useAuthStore();
   const isAuthenticated = authStore.isAuthenticated;
+  const isAdmin = authStore.isAdmin;
 
   if (!to.meta.public && !isAuthenticated) {
     next({ name: "Login" });
-  } else if (to.name === "Login" && isAuthenticated) {
+  } else if (!to.meta.public && !isAdmin) {
+    // Authenticated but not an admin, logout and redirect to login
+    authStore.logout();
+    next({ name: "Login" });
+  } else if (to.name === "Login" && isAuthenticated && isAdmin) {
     next({ name: "Dashboard" });
   } else {
     next();

@@ -80,4 +80,20 @@ async function upsertBalancesForAllEmployees(type, year, allocated) {
   }
 }
 
-module.exports = { getAll, upsert, upsertBalancesForAllEmployees };
+/**
+ * Bulk allocates leaves by updating policies and upserting balances for all active employees.
+ * @param {object} allocations - Keys: LEAVE_TYPES, Values: days count
+ * @param {string} adminId
+ * @param {string} ip
+ */
+async function allocateBulkGlobally(allocations, adminId, ip) {
+  const result = [];
+  for (const [type, days] of Object.entries(allocations)) {
+    if (days === null || days === undefined) continue;
+    const policy = await upsert(type, { daysPerYear: days }, adminId, ip);
+    result.push(policy);
+  }
+  return result;
+}
+
+module.exports = { getAll, upsert, upsertBalancesForAllEmployees, allocateBulkGlobally };

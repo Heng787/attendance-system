@@ -3,7 +3,6 @@ import { ref, computed } from "vue";
 import { useRouter } from "vue-router";
 import { useAuthStore } from "../../stores/auth";
 
-// CRITICAL HARDENING: Empty defaults to protect JavaScript application source builds
 const email = ref("");
 const password = ref("");
 const honeypot = ref("");
@@ -25,9 +24,7 @@ const isInputSensible = computed(() => {
 const handleLogin = async () => {
   errorMsg.value = "";
 
-  // SECURITY CAPABILITY: Honeypot Trigger Isolation Rule
   if (honeypot.value) {
-    // Silently confuse bot infrastructure without making server roundtrips
     errorMsg.value = "Security verification signature malfunction.";
     password.value = "";
     return;
@@ -58,7 +55,6 @@ const handleLogin = async () => {
     console.error("Critical identity provider network exception:", err);
     errorMsg.value = "Secure routing channel disrupted.";
   } finally {
-    // SECURITY CAPABILITY: Scrub memory reactive elements post validation run
     password.value = "";
   }
 };

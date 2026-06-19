@@ -1,331 +1,537 @@
-<template>
-  <transition name="fade">
-    <div v-if="isOpen" class="fixed inset-0 z-50 flex items-center justify-center p-4">
-      <!-- Backdrop overlay -->
-      <div class="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity" @click="close"></div>
-      
-      <!-- Form Card -->
-      <div class="relative glass-card w-full max-w-2xl transform transition-all shadow-2xl overflow-y-auto max-h-[90vh] flex flex-col">
-        <!-- Header -->
-        <div class="mb-6 flex justify-between items-center pb-4 border-b border-gray-700/50">
-          <div>
-            <h3 class="text-xl font-bold text-gray-100">
-              {{ isEdit ? 'Edit Employee' : 'Add New Employee' }}
-            </h3>
-            <p class="text-gray-400 text-sm mt-1">
-              {{ isEdit ? 'Update details for ' + employee.name : 'Create a new user account and workforce record.' }}
-            </p>
-          </div>
-          <button @click="close" class="text-gray-400 hover:text-gray-200 transition-colors">
-            <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
-            </svg>
-          </button>
-        </div>
-
-        <!-- Error Notification -->
-        <div v-if="apiError" class="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-sm flex gap-3 items-start">
-          <svg class="w-5 h-5 shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
-          </svg>
-          <div>{{ apiError }}</div>
-        </div>
-
-        <!-- Form fields -->
-        <form @submit.prevent="handleSubmit" class="space-y-6">
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <!-- Full Name -->
-            <div class="flex flex-col gap-1.5">
-              <label for="name" class="text-sm font-medium text-gray-300">Full Name <span class="text-red-400">*</span></label>
-              <input 
-                id="name"
-                v-model="form.name"
-                type="text"
-                placeholder="Enter full name"
-                required
-                class="glass-input w-full"
-                :class="{ 'border-red-500/50': errors.name }"
-              />
-              <p v-if="errors.name" class="text-red-400 text-xs mt-0.5">{{ errors.name }}</p>
-            </div>
-
-            <!-- Email -->
-            <div class="flex flex-col gap-1.5">
-              <label for="email" class="text-sm font-medium text-gray-300">Email Address <span class="text-red-400">*</span></label>
-              <input 
-                id="email"
-                v-model="form.email"
-                type="email"
-                placeholder="email@company.com"
-                required
-                class="glass-input w-full"
-                :class="{ 'border-red-500/50': errors.email }"
-              />
-              <p v-if="errors.email" class="text-red-400 text-xs mt-0.5">{{ errors.email }}</p>
-            </div>
-
-            <!-- Password -->
-            <div class="flex flex-col gap-1.5">
-              <label for="password" class="text-sm font-medium text-gray-300">
-                Password <span v-if="!isEdit" class="text-red-400">*</span>
-              </label>
-              <input 
-                id="password"
-                v-model="form.password"
-                type="password"
-                placeholder="••••••••"
-                :required="!isEdit"
-                class="glass-input w-full"
-                :class="{ 'border-red-500/50': errors.password }"
-              />
-              <p class="text-gray-500 text-xs">
-                {{ isEdit ? 'Leave blank to keep existing password. Min 6 characters.' : 'Min 6 characters.' }}
-              </p>
-              <p v-if="errors.password" class="text-red-400 text-xs mt-0.5">{{ errors.password }}</p>
-            </div>
-
-            <!-- Phone -->
-            <div class="flex flex-col gap-1.5">
-              <label for="phone" class="text-sm font-medium text-gray-300">Phone Number</label>
-              <input 
-                id="phone"
-                v-model="form.phone"
-                type="text"
-                placeholder="+855 12 345 678"
-                class="glass-input w-full"
-                :class="{ 'border-red-500/50': errors.phone }"
-              />
-              <p v-if="errors.phone" class="text-red-400 text-xs mt-0.5">{{ errors.phone }}</p>
-            </div>
-
-            <!-- Role Selection -->
-            <div class="flex flex-col gap-1.5">
-              <label for="role" class="text-sm font-medium text-gray-300">System Role <span class="text-red-400">*</span></label>
-              <select 
-                id="role"
-                v-model="form.role"
-                required
-                class="glass-input w-full bg-slate-900"
-              >
-                <option value="EMPLOYEE">Employee</option>
-                <option value="MANAGER">Manager</option>
-                <option value="HR">HR Specialist</option>
-                <option value="SUPER_ADMIN">Super Admin</option>
-              </select>
-            </div>
-
-            <!-- Department Selection -->
-            <div class="flex flex-col gap-1.5">
-              <label for="department" class="text-sm font-medium text-gray-300">Department</label>
-              <select 
-                id="department"
-                v-model="form.department"
-                class="glass-input w-full bg-slate-900"
-              >
-                <option value="">None / Unassigned</option>
-                <option 
-                  v-for="dept in employeesStore.departments" 
-                  :key="dept._id" 
-                  :value="dept._id"
-                >
-                  {{ dept.name }}
-                </option>
-              </select>
-            </div>
-
-            <!-- Shift Selection -->
-            <div class="flex flex-col gap-1.5 md:col-span-2">
-              <label for="shift" class="text-sm font-medium text-gray-300">Work Shift</label>
-              <select 
-                id="shift"
-                v-model="form.shift"
-                class="glass-input w-full bg-slate-900"
-              >
-                <option value="">None / Unassigned</option>
-                <option 
-                  v-for="s in employeesStore.shifts" 
-                  :key="s._id" 
-                  :value="s._id"
-                >
-                  {{ s.name }} ({{ s.startTime }} - {{ s.endTime }})
-                </option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Buttons -->
-          <div class="flex justify-end gap-3 mt-8 pt-4 border-t border-gray-700/50">
-            <button 
-              type="button" 
-              @click="close" 
-              class="btn-secondary" 
-              :disabled="isSubmitting"
-            >
-              Cancel
-            </button>
-            <button 
-              type="submit" 
-              class="btn-primary flex items-center gap-2" 
-              :disabled="isSubmitting"
-            >
-              <svg v-if="isSubmitting" class="animate-spin h-4 w-4" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-              </svg>
-              {{ isEdit ? 'Save Changes' : 'Create Account' }}
-            </button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </transition>
-</template>
-
 <script setup>
-import { ref, computed, watch } from 'vue';
-import { useEmployeesStore } from '../../stores/employees';
+import { ref, computed, watch } from "vue";
+import { useEmployeesStore } from "../../stores/employees";
 
 const props = defineProps({
-  isOpen: Boolean,
-  employee: Object
+    isOpen: Boolean,
+    employee: Object,
 });
 
-const emit = defineEmits(['close', 'save']);
+const emit = defineEmits(["close", "save"]);
 
 const employeesStore = useEmployeesStore();
 
 const isEdit = computed(() => !!props.employee);
 
 const form = ref({
-  name: '',
-  email: '',
-  password: '',
-  phone: '',
-  role: 'EMPLOYEE',
-  department: '',
-  shift: ''
+    name: "",
+    email: "",
+    password: "",
+    phone: "",
+    role: "EMPLOYEE",
+    department: "",
+    shifts: [],
+    geofenceZones: [],
 });
 
 const errors = ref({
-  name: '',
-  email: '',
-  password: '',
-  phone: ''
+    name: "",
+    email: "",
+    password: "",
+    phone: "",
 });
 
 const isSubmitting = ref(false);
-const apiError = ref('');
+const apiError = ref("");
 
 const resetForm = () => {
-  form.value = {
-    name: '',
-    email: '',
-    password: '',
-    phone: '',
-    role: 'EMPLOYEE',
-    department: '',
-    shift: ''
-  };
-  errors.value = {
-    name: '',
-    email: '',
-    password: '',
-    phone: ''
-  };
-  apiError.value = '';
+    form.value = {
+        name: "",
+        email: "",
+        password: "",
+        phone: "",
+        role: "EMPLOYEE",
+        department: "",
+        shifts: [],
+        geofenceZones: [],
+    };
+    errors.value = {
+        name: "",
+        email: "",
+        password: "",
+        phone: "",
+    };
+    apiError.value = "";
+};
+
+const toggleShift = (id) => {
+    const index = form.value.shifts.indexOf(id);
+    if (index === -1) {
+        form.value.shifts.push(id);
+    } else {
+        form.value.shifts.splice(index, 1);
+    }
+};
+
+const toggleGeofence = (id) => {
+    const index = form.value.geofenceZones.indexOf(id);
+    if (index === -1) {
+        form.value.geofenceZones.push(id);
+    } else {
+        form.value.geofenceZones.splice(index, 1);
+    }
 };
 
 // Open and populate modal fields
-watch(() => props.isOpen, (newVal) => {
-  if (newVal) {
-    resetForm();
-    employeesStore.fetchDepartments();
-    employeesStore.fetchShifts();
-    
-    if (props.employee) {
-      form.value.name = props.employee.name || '';
-      form.value.email = props.employee.email || '';
-      form.value.phone = props.employee.phone || '';
-      form.value.role = props.employee.role || 'EMPLOYEE';
-      form.value.department = props.employee.department?._id || props.employee.department || '';
-      form.value.shift = props.employee.shift?._id || props.employee.shift || '';
-      form.value.password = '';
-    }
-  }
-});
+watch(
+    () => props.isOpen,
+    (newVal) => {
+        if (newVal) {
+            resetForm();
+            employeesStore.fetchDepartments();
+            employeesStore.fetchShifts();
+            employeesStore.fetchGeofences();
+
+            if (props.employee) {
+                form.value.name = props.employee.name || "";
+                form.value.email = props.employee.email || "";
+                form.value.phone = props.employee.phone || "";
+                form.value.role = props.employee.role || "EMPLOYEE";
+                form.value.department =
+                    props.employee.department?._id ||
+                    props.employee.department ||
+                    "";
+                form.value.shifts = (props.employee.shifts || []).map(
+                    (s) => s._id || s,
+                );
+                form.value.geofenceZones = (
+                    props.employee.geofenceZones || []
+                ).map((g) => g._id || g);
+                form.value.password = "";
+            }
+        }
+    },
+);
 
 const validateForm = () => {
-  let valid = true;
-  errors.value = { name: '', email: '', password: '', phone: '' };
+    let valid = true;
+    errors.value = { name: "", email: "", password: "", phone: "" };
 
-  if (form.value.name.trim().length < 2) {
-    errors.value.name = 'Name must be at least 2 characters';
-    valid = false;
-  }
+    if (form.value.name.trim().length < 2) {
+        errors.value.name = "Name must be at least 2 characters";
+        valid = false;
+    }
 
-  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-  if (!emailRegex.test(form.value.email)) {
-    errors.value.email = 'Please enter a valid email address';
-    valid = false;
-  }
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+    if (!emailRegex.test(form.value.email)) {
+        errors.value.email = "Please enter a valid email address";
+        valid = false;
+    }
 
-  if (!isEdit.value && (!form.value.password || form.value.password.length < 6)) {
-    errors.value.password = 'Password must be at least 6 characters';
-    valid = false;
-  } else if (isEdit.value && form.value.password && form.value.password.length < 6) {
-    errors.value.password = 'Password must be at least 6 characters';
-    valid = false;
-  }
+    if (
+        !isEdit.value &&
+        (!form.value.password || form.value.password.length < 6)
+    ) {
+        errors.value.password = "Password must be at least 6 characters";
+        valid = false;
+    } else if (
+        isEdit.value &&
+        form.value.password &&
+        form.value.password.length < 6
+    ) {
+        errors.value.password = "Password must be at least 6 characters";
+        valid = false;
+    }
 
-  return valid;
+    return valid;
 };
 
 const handleSubmit = async () => {
-  if (!validateForm()) return;
+    if (!validateForm()) return;
 
-  const payload = {
-    name: form.value.name.trim(),
-    email: form.value.email.trim(),
-    phone: form.value.phone.trim() || null,
-    role: form.value.role,
-    department: form.value.department || null,
-    shift: form.value.shift || null
-  };
+    const payload = {
+        name: form.value.name.trim(),
+        email: form.value.email.trim(),
+        phone: form.value.phone.trim() || null,
+        role: form.value.role,
+        department: form.value.department || null,
+        shifts: form.value.shifts,
+        geofenceZones: form.value.geofenceZones,
+    };
 
-  if (form.value.password) {
-    payload.password = form.value.password;
-  }
-
-  try {
-    isSubmitting.value = true;
-    apiError.value = '';
-    
-    if (isEdit.value) {
-      await employeesStore.updateEmployee(props.employee._id, payload);
-    } else {
-      await employeesStore.createEmployee(payload);
+    if (form.value.password) {
+        payload.password = form.value.password;
     }
-    
-    emit('save');
-  } catch (err) {
-    console.error('Save employee failed:', err);
-    apiError.value = err.message || 'An error occurred while saving the employee.';
-    
-    if (err.errors && Array.isArray(err.errors)) {
-      err.errors.forEach(e => {
-        if (errors.value[e.field] !== undefined) {
-          errors.value[e.field] = e.message;
+
+    try {
+        isSubmitting.value = true;
+        apiError.value = "";
+
+        if (isEdit.value) {
+            await employeesStore.updateEmployee(props.employee._id, payload);
+        } else {
+            await employeesStore.createEmployee(payload);
         }
-      });
+
+        emit("save");
+    } catch (err) {
+        console.error("Save employee failed:", err);
+        apiError.value =
+            err.message || "An error occurred while saving the employee.";
+
+        if (err.errors && Array.isArray(err.errors)) {
+            err.errors.forEach((e) => {
+                if (errors.value[e.field] !== undefined) {
+                    errors.value[e.field] = e.message;
+                }
+            });
+        }
+    } finally {
+        isSubmitting.value = false;
     }
-  } finally {
-    isSubmitting.value = false;
-  }
 };
 
 const close = () => {
-  if (!isSubmitting.value) {
-    emit('close');
-  }
+    if (!isSubmitting.value) {
+        emit("close");
+    }
 };
 </script>
+<template>
+    <transition name="fade">
+        <div
+            v-if="isOpen"
+            class="fixed inset-0 z-50 flex items-center justify-center p-4"
+        >
+            <!-- Backdrop overlay -->
+            <div
+                class="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
+                @click="close"
+            ></div>
+
+            <!-- Form Card -->
+            <div
+                class="relative glass-card w-full max-w-2xl transform transition-all shadow-2xl overflow-y-auto max-h-[90vh] flex flex-col"
+            >
+                <!-- Header -->
+                <div
+                    class="mb-6 flex justify-between items-center pb-4 border-b border-gray-700/50"
+                >
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-100">
+                            {{ isEdit ? "Edit Employee" : "Add New Employee" }}
+                        </h3>
+                        <p class="text-gray-400 text-sm mt-1">
+                            {{
+                                isEdit
+                                    ? "Update details for " + employee.name
+                                    : "Create a new user account and workforce record."
+                            }}
+                        </p>
+                    </div>
+                    <button
+                        @click="close"
+                        class="text-gray-400 hover:text-gray-200 transition-colors"
+                    >
+                        <svg
+                            class="w-6 h-6"
+                            fill="none"
+                            viewBox="0 0 24 24"
+                            stroke="currentColor"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="2"
+                                d="M6 18L18 6M6 6l12 12"
+                            />
+                        </svg>
+                    </button>
+                </div>
+
+                <!-- Error Notification -->
+                <div
+                    v-if="apiError"
+                    class="mb-6 p-4 bg-red-500/10 border border-red-500/30 rounded-xl text-red-400 text-sm flex gap-3 items-start"
+                >
+                    <svg
+                        class="w-5 h-5 shrink-0"
+                        fill="none"
+                        viewBox="0 0 24 24"
+                        stroke="currentColor"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="2"
+                            d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"
+                        />
+                    </svg>
+                    <div>{{ apiError }}</div>
+                </div>
+
+                <!-- Form fields -->
+                <form @submit.prevent="handleSubmit" class="space-y-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <!-- Full Name -->
+                        <div class="flex flex-col gap-1.5">
+                            <label
+                                for="name"
+                                class="text-sm font-medium text-gray-300"
+                                >Full Name
+                                <span class="text-red-400">*</span></label
+                            >
+                            <input
+                                id="name"
+                                v-model="form.name"
+                                type="text"
+                                placeholder="Enter full name"
+                                required
+                                class="glass-input w-full"
+                                :class="{ 'border-red-500/50': errors.name }"
+                            />
+                            <p
+                                v-if="errors.name"
+                                class="text-red-400 text-xs mt-0.5"
+                            >
+                                {{ errors.name }}
+                            </p>
+                        </div>
+
+                        <!-- Email -->
+                        <div class="flex flex-col gap-1.5">
+                            <label
+                                for="email"
+                                class="text-sm font-medium text-gray-300"
+                                >Email Address
+                                <span class="text-red-400">*</span></label
+                            >
+                            <input
+                                id="email"
+                                v-model="form.email"
+                                type="email"
+                                placeholder="email@company.com"
+                                required
+                                class="glass-input w-full"
+                                :class="{ 'border-red-500/50': errors.email }"
+                            />
+                            <p
+                                v-if="errors.email"
+                                class="text-red-400 text-xs mt-0.5"
+                            >
+                                {{ errors.email }}
+                            </p>
+                        </div>
+
+                        <!-- Password -->
+                        <div class="flex flex-col gap-1.5">
+                            <label
+                                for="password"
+                                class="text-sm font-medium text-gray-300"
+                            >
+                                Password
+                                <span v-if="!isEdit" class="text-red-400"
+                                    >*</span
+                                >
+                            </label>
+                            <input
+                                id="password"
+                                v-model="form.password"
+                                type="password"
+                                placeholder="••••••••"
+                                :required="!isEdit"
+                                class="glass-input w-full"
+                                :class="{
+                                    'border-red-500/50': errors.password,
+                                }"
+                            />
+                            <p class="text-gray-500 text-xs">
+                                {{
+                                    isEdit
+                                        ? "Leave blank to keep existing password. Min 6 characters."
+                                        : "Min 6 characters."
+                                }}
+                            </p>
+                            <p
+                                v-if="errors.password"
+                                class="text-red-400 text-xs mt-0.5"
+                            >
+                                {{ errors.password }}
+                            </p>
+                        </div>
+
+                        <!-- Phone -->
+                        <div class="flex flex-col gap-1.5">
+                            <label
+                                for="phone"
+                                class="text-sm font-medium text-gray-300"
+                                >Phone Number</label
+                            >
+                            <input
+                                id="phone"
+                                v-model="form.phone"
+                                type="text"
+                                placeholder="+855 12 345 678"
+                                class="glass-input w-full"
+                                :class="{ 'border-red-500/50': errors.phone }"
+                            />
+                            <p
+                                v-if="errors.phone"
+                                class="text-red-400 text-xs mt-0.5"
+                            >
+                                {{ errors.phone }}
+                            </p>
+                        </div>
+
+                        <!-- Role Selection -->
+                        <div class="flex flex-col gap-1.5">
+                            <label
+                                for="role"
+                                class="text-sm font-medium text-gray-300"
+                                >System Role
+                                <span class="text-red-400">*</span></label
+                            >
+                            <select
+                                id="role"
+                                v-model="form.role"
+                                required
+                                class="glass-input w-full bg-slate-900"
+                            >
+                                <option value="EMPLOYEE">Employee</option>
+                                <option value="MANAGER">Manager</option>
+                                <option value="HR">HR Specialist</option>
+                                <option value="SUPER_ADMIN">Super Admin</option>
+                            </select>
+                        </div>
+
+                        <!-- Department Selection -->
+                        <div class="flex flex-col gap-1.5">
+                            <label
+                                for="department"
+                                class="text-sm font-medium text-gray-300"
+                                >Department</label
+                            >
+                            <select
+                                id="department"
+                                v-model="form.department"
+                                class="glass-input w-full bg-slate-900"
+                            >
+                                <option value="">None / Unassigned</option>
+                                <option
+                                    v-for="dept in employeesStore.departments"
+                                    :key="dept._id"
+                                    :value="dept._id"
+                                >
+                                    {{ dept.name }}
+                                </option>
+                            </select>
+                        </div>
+
+                        <!-- Shift Selection -->
+                        <div class="flex flex-col gap-1.5 md:col-span-2">
+                            <label class="text-sm font-medium text-gray-300"
+                                >Work Shifts</label
+                            >
+                            <div
+                                class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1"
+                            >
+                                <div
+                                    v-for="s in employeesStore.shifts"
+                                    :key="s._id"
+                                    class="flex items-center gap-3 p-3 rounded-lg border border-gray-700/50 bg-slate-900/50 hover:bg-slate-800/50 transition-colors cursor-pointer"
+                                    @click="toggleShift(s._id)"
+                                >
+                                    <input
+                                        type="checkbox"
+                                        :id="'shift-' + s._id"
+                                        :value="s._id"
+                                        v-model="form.shifts"
+                                        class="w-4 h-4 rounded border-gray-600 bg-gray-700 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-gray-900"
+                                        @click.stop
+                                    />
+                                    <div class="flex flex-col">
+                                        <span
+                                            class="text-sm font-medium text-gray-200"
+                                            >{{ s.name }}</span
+                                        >
+                                        <span class="text-xs text-gray-500"
+                                            >{{ s.startTime }} -
+                                            {{ s.endTime }}</span
+                                        >
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Geofence Selection -->
+                        <div class="flex flex-col gap-1.5 md:col-span-2">
+                            <label class="text-sm font-medium text-gray-300"
+                                >Assigned Geofence Zones</label
+                            >
+                            <div
+                                class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1"
+                            >
+                                <div
+                                    v-for="g in employeesStore.geofences"
+                                    :key="g._id"
+                                    class="flex items-center gap-3 p-3 rounded-lg border border-gray-700/50 bg-slate-900/50 hover:bg-slate-800/50 transition-colors cursor-pointer"
+                                    @click="toggleGeofence(g._id)"
+                                >
+                                    <input
+                                        type="checkbox"
+                                        :id="'geofence-' + g._id"
+                                        :value="g._id"
+                                        v-model="form.geofenceZones"
+                                        class="w-4 h-4 rounded border-gray-600 bg-gray-700 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-gray-900"
+                                        @click.stop
+                                    />
+                                    <div class="flex flex-col">
+                                        <span
+                                            class="text-sm font-medium text-gray-200"
+                                            >{{ g.name }}</span
+                                        >
+                                        <span class="text-xs text-gray-500"
+                                            >{{ g.radiusMeters }}m radius</span
+                                        >
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Buttons -->
+                    <div
+                        class="flex justify-end gap-3 mt-8 pt-4 border-t border-gray-700/50"
+                    >
+                        <button
+                            type="button"
+                            @click="close"
+                            class="btn-secondary"
+                            :disabled="isSubmitting"
+                        >
+                            Cancel
+                        </button>
+                        <button
+                            type="submit"
+                            class="btn-primary flex items-center gap-2"
+                            :disabled="isSubmitting"
+                        >
+                            <svg
+                                v-if="isSubmitting"
+                                class="animate-spin h-4 w-4"
+                                xmlns="http://www.w3.org/2000/svg"
+                                fill="none"
+                                viewBox="0 0 24 24"
+                            >
+                                <circle
+                                    class="opacity-25"
+                                    cx="12"
+                                    cy="12"
+                                    r="10"
+                                    stroke="currentColor"
+                                    stroke-width="4"
+                                ></circle>
+                                <path
+                                    class="opacity-75"
+                                    fill="currentColor"
+                                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
+                                ></path>
+                            </svg>
+                            {{ isEdit ? "Save Changes" : "Create Account" }}
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </transition>
+</template>

@@ -52,6 +52,18 @@ export const useLeaveStore = defineStore('leave', {
     },
     async upsertPolicy(payload) {
       await api.post('/leave/policy', payload);
+    },
+    async allocateBulkGlobally(payload) {
+      this.loading = true;
+      try {
+        await api.post('/leave/balances/allocate-bulk', payload);
+        await this.fetchBalances();
+      } catch (err) {
+        console.error(err);
+        throw err;
+      } finally {
+        this.loading = false;
+      }
     }
   }
 });

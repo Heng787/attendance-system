@@ -13,17 +13,23 @@ class AuthService {
     );
 
     final data = response.data;
-    if (data['success']) {
+    if (data['success'] == true ||
+        data['statusCode'] == 200 ||
+        data['data'] != null) {
       final authData = data['data'];
+
+      // 💡 FIXED 1: Changed positional parameters to matching named parameters
       await LocalStorage.saveTokens(
-        authData['accessToken'],
-        authData['refreshToken'],
+        access: authData['accessToken'],
+        refresh: authData['refreshToken'],
       );
-      await LocalStorage.saveUser(
-        userId: authData['user']['_id'],
-        role: authData['user']['role'],
-        email: authData['user']['email'],
+
+      // 💡 FIXED 2: Updated to use 'saveUserInfo' with its correct named parameters
+      await LocalStorage.saveUserInfo(
+        userId: authData['user']['_id'] ?? '',
+        role: authData['user']['role'] ?? '',
       );
+
       return authData['user'];
     } else {
       throw Exception(data['message'] ?? 'Login failed');
