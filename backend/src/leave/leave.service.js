@@ -6,25 +6,70 @@
  *          audit.service, notification.service
  */
 
-'use strict';
+"use strict";
 
-const LeaveRequest = require('./leaveRequest.model');
-const LeaveBalance = require('./leaveBalance.model');
-const LeavePolicy = require('./leavePolicy.model');
-const { auditLog } = require('../audit/audit.service');
-const notificationService = require('../notifications/notification.service');
+const LeaveRequest = require("./leaveRequest.model");
+const LeaveBalance = require("./leaveBalance.model");
+const LeavePolicy = require("./leavePolicy.model");
+const { auditLog } = require("../audit/audit.service");
+const notificationService = require("../notifications/notification.service");
 
 const CURRENT_YEAR = () => new Date().getFullYear();
 
 /**
- * Calculates business days between two dates (simple calendar days for now).
+ * Calculates leave days consumed based on session type.
  * @param {Date} start
  * @param {Date} end
+ * @param {string} session
+ * @param {{ startTime: string, endTime: string }|null} customHours
  * @returns {number}
  */
-function calcTotalDays(start, end) {
+function calcTotalDays(start, end, session = "FULL_DAY", customHours = null) {
   const msPerDay = 24 * 60 * 60 * 1000;
-  return Math.round((new Date(end) - new Date(start)) / msPerDay) + 1;
+  const calendarDays =
+    Math.round((new Date(end) - new Date(start)) / msPerDay) + 1;
+
+  /**
+   * Parses "HH:mm" into total minutes.
+   * @param {string} t
+   * @returns {number}
+   */
+  const toMinutes = (t) => {
+    const [h, m] = t.split(":").map(Number);
+    return h * 60 + m;
+  };
+
+  /** Rounds a number to the nearest 0.5. */
+  const roundHalf = (n) => Math.round(n * 2) / 2;
+
+  switch (session) {
+    case "MORNING":
+    case "AFTERNOON":
+      return 0.5;
+
+    case "CUSTOM_HOURS": {
+      if (!customHours?.startTime || !customHours?.endTime) return 1;
+      const minutes =
+        toMinutes(customHours.endTime) - toMinutes(customHours.startTime);
+      if (minutes <= 0) return 0.5;
+      const days = roundHalf(minutes / 60 / 8);
+      return Math.min(Math.max(days, 0.5), 1);
+    }
+
+    case "CUSTOM_HOURS_PER_DAY": {
+      if (!customHours?.startTime || !customHours?.endTime) return calendarDays;
+      const minutes =
+        toMinutes(customHours.endTime) - toMinutes(customHours.startTime);
+      if (minutes <= 0) return calendarDays;
+      const perDay = Math.min(Math.max(roundHalf(minutes / 60 / 8), 0.5), 1);
+      return roundHalf(calendarDays * perDay);
+    }
+
+    case "FULL_DAYS":
+    case "FULL_DAY":
+    default:
+      return calendarDays;
+  }
 }
 
 /**
@@ -32,8 +77,16 @@ function calcTotalDays(start, end) {
  * Checks balance and date overlaps before creating.
  */
 async function submitRequest(employeeId, data) {
-  const { type, startDate, endDate, reason, documentUrl } = data;
-  const totalDays = calcTotalDays(startDate, endDate);
+  const {
+    type,
+    startDate,
+    endDate,
+    reason,
+    documentUrl,
+    session = "FULL_DAY",
+    customHours,
+  } = data;
+  const totalDays = calcTotalDays(startDate, endDate, session, customHours);
 
   // Balance check
   const balance = await LeaveBalance.findOne({
@@ -43,7 +96,9 @@ async function submitRequest(employeeId, data) {
   });
 
   if (!balance || balance.remaining < totalDays) {
-    const err = new Error(`Insufficient leave balance. Available: ${balance?.remaining ?? 0} days.`);
+    const err = new Error(
+      `Insufficient leave balance. Available: ${balance?.remaining ?? 0} days.`,
+    );
     err.status = 409;
     throw err;
   }
@@ -51,14 +106,19 @@ async function submitRequest(employeeId, data) {
   // Overlap check — no PENDING or APPROVED overlapping request
   const overlap = await LeaveRequest.findOne({
     employeeId,
-    status: { $in: ['PENDING', 'APPROVED'] },
+    status: { $in: ["PENDING", "APPROVED"] },
     $or: [
-      { startDate: { $lte: new Date(endDate) }, endDate: { $gte: new Date(startDate) } },
+      {
+        startDate: { $lte: new Date(endDate) },
+        endDate: { $gte: new Date(startDate) },
+      },
     ],
   });
 
   if (overlap) {
-    const err = new Error('You already have a leave request covering these dates.');
+    const err = new Error(
+      "You already have a leave request covering these dates.",
+    );
     err.status = 409;
     throw err;
   }
@@ -71,7 +131,9 @@ async function submitRequest(employeeId, data) {
     totalDays,
     reason,
     documentUrl,
-    status: 'PENDING',
+    session,
+    customHours: customHours ?? null,
+    status: "PENDING",
   });
 
   return request;
@@ -89,8 +151,8 @@ async function getRequests({ status, type, dept, page = 1, limit = 20 } = {}) {
 
   const [requests, total] = await Promise.all([
     LeaveRequest.find(query)
-      .populate('employeeId', 'name email department')
-      .populate('reviewedBy', 'name')
+      .populate("employeeId", "name email department")
+      .populate("reviewedBy", "name")
       .sort({ createdAt: -1 })
       .skip(skip)
       .limit(parseInt(limit, 10))
@@ -117,7 +179,11 @@ async function getMyRequests(employeeId, { page = 1, limit = 10 } = {}) {
   const query = { employeeId };
 
   const [requests, total] = await Promise.all([
-    LeaveRequest.find(query).sort({ createdAt: -1 }).skip(skip).limit(parseInt(limit, 10)).lean(),
+    LeaveRequest.find(query)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(parseInt(limit, 10))
+      .lean(),
     LeaveRequest.countDocuments(query),
   ]);
 
@@ -138,30 +204,36 @@ async function getMyRequests(employeeId, { page = 1, limit = 10 } = {}) {
 async function approve(requestId, reviewedBy, reviewNote) {
   const request = await LeaveRequest.findById(requestId);
   if (!request) {
-    const err = new Error('Leave request not found.');
+    const err = new Error("Leave request not found.");
     err.status = 404;
     throw err;
   }
-  if (request.status !== 'PENDING') {
-    const err = new Error(`Cannot approve a request with status: ${request.status}.`);
+  if (request.status !== "PENDING") {
+    const err = new Error(
+      `Cannot approve a request with status: ${request.status}.`,
+    );
     err.status = 400;
     throw err;
   }
 
-  request.status = 'APPROVED';
+  request.status = "APPROVED";
   request.reviewedBy = reviewedBy;
   request.reviewNote = reviewNote || null;
   await request.save();
 
   // Deduct balance
   await LeaveBalance.updateOne(
-    { employeeId: request.employeeId, year: CURRENT_YEAR(), type: request.type },
-    { $inc: { used: request.totalDays } }
+    {
+      employeeId: request.employeeId,
+      year: CURRENT_YEAR(),
+      type: request.type,
+    },
+    { $inc: { used: request.totalDays } },
   );
 
   await notificationService.notifyLeaveApproved(
     request.employeeId.toString(),
-    request._id.toString()
+    request._id.toString(),
   );
 
   return request;
@@ -173,17 +245,19 @@ async function approve(requestId, reviewedBy, reviewNote) {
 async function reject(requestId, reviewedBy, reviewNote) {
   const request = await LeaveRequest.findById(requestId);
   if (!request) {
-    const err = new Error('Leave request not found.');
+    const err = new Error("Leave request not found.");
     err.status = 404;
     throw err;
   }
-  if (request.status !== 'PENDING') {
-    const err = new Error(`Cannot reject a request with status: ${request.status}.`);
+  if (request.status !== "PENDING") {
+    const err = new Error(
+      `Cannot reject a request with status: ${request.status}.`,
+    );
     err.status = 400;
     throw err;
   }
 
-  request.status = 'REJECTED';
+  request.status = "REJECTED";
   request.reviewedBy = reviewedBy;
   request.reviewNote = reviewNote || null;
   await request.save();
@@ -191,7 +265,7 @@ async function reject(requestId, reviewedBy, reviewNote) {
   await notificationService.notifyLeaveRejected(
     request.employeeId.toString(),
     request._id.toString(),
-    reviewNote
+    reviewNote,
   );
 
   return request;
@@ -203,25 +277,27 @@ async function reject(requestId, reviewedBy, reviewNote) {
 async function cancelRequest(requestId, employeeId) {
   const request = await LeaveRequest.findOne({ _id: requestId, employeeId });
   if (!request) {
-    const err = new Error('Leave request not found.');
+    const err = new Error("Leave request not found.");
     err.status = 404;
     throw err;
   }
-  if (!['PENDING', 'APPROVED'].includes(request.status)) {
-    const err = new Error(`Cannot cancel a request with status: ${request.status}.`);
+  if (!["PENDING", "APPROVED"].includes(request.status)) {
+    const err = new Error(
+      `Cannot cancel a request with status: ${request.status}.`,
+    );
     err.status = 400;
     throw err;
   }
 
-  const wasApproved = request.status === 'APPROVED';
-  request.status = 'CANCELLED';
+  const wasApproved = request.status === "APPROVED";
+  request.status = "CANCELLED";
   await request.save();
 
   if (wasApproved) {
     // Restore balance
     await LeaveBalance.updateOne(
       { employeeId, year: CURRENT_YEAR(), type: request.type },
-      { $inc: { used: -request.totalDays } }
+      { $inc: { used: -request.totalDays } },
     );
   }
 
@@ -236,7 +312,7 @@ async function getBalances(year, employeeId) {
   if (employeeId) query.employeeId = employeeId;
 
   const balances = await LeaveBalance.find(query)
-    .populate('employeeId', 'name email department')
+    .populate("employeeId", "name email department")
     .lean();
 
   // Compute virtual "remaining" manually since lean() doesn't run virtuals

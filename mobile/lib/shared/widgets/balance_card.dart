@@ -6,9 +6,9 @@ import 'package:flutter/material.dart';
 
 class BalanceCard extends StatelessWidget {
   final String type;
-  final int allocated;
-  final int used;
-  final int remaining;
+  final double allocated;
+  final double used;
+  final double remaining;
   final Color color;
 
   const BalanceCard({
@@ -19,6 +19,11 @@ class BalanceCard extends StatelessWidget {
     required this.remaining,
     required this.color,
   });
+
+  /// Shows whole numbers without a decimal point (6 instead of 6.0)
+  /// and keeps fractional values as-is (0.5).
+  static String _fmt(double n) =>
+      n == n.truncateToDouble() ? n.toInt().toString() : n.toString();
 
   @override
   Widget build(BuildContext context) {
@@ -66,15 +71,15 @@ class BalanceCard extends StatelessWidget {
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
                 Text(
-                  '$used used · $remaining remaining',
+                  '${_fmt(used)} used · ${_fmt(remaining)} remaining',
                   style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                    color: Theme.of(
-                      context,
-                    ).colorScheme.onSurface.withOpacity(0.7),
-                  ),
+                        color: Theme.of(
+                          context,
+                        ).colorScheme.onSurface.withOpacity(0.7),
+                      ),
                 ),
                 Text(
-                  'of $allocated days',
+                  'of ${_fmt(allocated)} days',
                   style: Theme.of(
                     context,
                   ).textTheme.bodySmall?.copyWith(fontWeight: FontWeight.bold),

@@ -5,35 +5,35 @@
  * @depends mongoose, @attendance/shared/constants/leaveTypes
  */
 
-'use strict';
+"use strict";
 
-const mongoose = require('mongoose');
-const LEAVE_TYPES = require('@attendance/shared/constants/leaveTypes');
+const mongoose = require("mongoose");
+const LEAVE_TYPES = require("@attendance/shared/constants/leaveTypes");
 
 const leaveRequestSchema = new mongoose.Schema(
   {
     employeeId: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'Employee',
-      required: [true, 'Employee ID is required'],
+      ref: "Employee",
+      required: [true, "Employee ID is required"],
     },
     type: {
       type: String,
       enum: Object.values(LEAVE_TYPES),
-      required: [true, 'Leave type is required'],
+      required: [true, "Leave type is required"],
     },
     startDate: {
       type: Date,
-      required: [true, 'Start date is required'],
+      required: [true, "Start date is required"],
     },
     endDate: {
       type: Date,
-      required: [true, 'End date is required'],
+      required: [true, "End date is required"],
     },
     totalDays: {
       type: Number,
-      required: [true, 'Total days is required'],
-      min: [0.5, 'Must be at least half a day'],
+      required: [true, "Total days is required"],
+      min: [0.5, "Must be at least half a day"],
     },
     reason: {
       type: String,
@@ -44,14 +44,30 @@ const leaveRequestSchema = new mongoose.Schema(
       type: String,
       default: null,
     },
+    session: {
+      type: String,
+      enum: [
+        "FULL_DAY",
+        "MORNING",
+        "AFTERNOON",
+        "CUSTOM_HOURS",
+        "FULL_DAYS",
+        "CUSTOM_HOURS_PER_DAY",
+      ],
+      default: "FULL_DAY",
+    },
+    customHours: {
+      startTime: { type: String, default: null }, // "HH:mm"
+      endTime: { type: String, default: null }, // "HH:mm"
+    },
     status: {
       type: String,
-      enum: ['PENDING', 'APPROVED', 'REJECTED', 'CANCELLED'],
-      default: 'PENDING',
+      enum: ["PENDING", "APPROVED", "REJECTED", "CANCELLED"],
+      default: "PENDING",
     },
     reviewedBy: {
       type: mongoose.Schema.Types.ObjectId,
-      ref: 'Employee',
+      ref: "Employee",
       default: null,
     },
     reviewNote: {
@@ -59,10 +75,10 @@ const leaveRequestSchema = new mongoose.Schema(
       default: null,
     },
   },
-  { timestamps: true }
+  { timestamps: true },
 );
 
 leaveRequestSchema.index({ employeeId: 1, status: 1 });
 leaveRequestSchema.index({ startDate: 1, endDate: 1 });
 
-module.exports = mongoose.model('LeaveRequest', leaveRequestSchema);
+module.exports = mongoose.model("LeaveRequest", leaveRequestSchema);

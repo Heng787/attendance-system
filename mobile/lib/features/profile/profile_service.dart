@@ -6,8 +6,8 @@ import '../../core/api_client.dart';
 import '../../models/models.dart';
 
 class ProfileService {
-  Future<Employee> getProfile(String userId) async {
-    final response = await apiClient.get('/employees/$userId');
+  Future<Employee> getProfile() async {
+    final response = await apiClient.get('/employees/me');
     final data = response.data;
     if (data['success']) {
       return Employee.fromJson(data['data']);

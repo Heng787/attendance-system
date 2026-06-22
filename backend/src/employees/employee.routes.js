@@ -23,6 +23,9 @@ const ROLES = require("@attendance/shared/constants/roles");
 const { SUPER_ADMIN, HR, MANAGER } = ROLES;
 
 router.get("/", requireRole(MANAGER, HR, SUPER_ADMIN), controller.getAll);
+
+// Any authenticated employee can fetch their own record — no role restriction needed
+router.get("/me", controller.getMe);
 router.get(
   "/departments",
   requireRole(MANAGER, HR, SUPER_ADMIN),

@@ -2,8 +2,6 @@
 // Purpose: PODO classes with fromJson factories for API data mapping
 // Depends on: intl (for date parsing)
 
-import 'package:intl/intl.dart';
-
 class Employee {
   final String id;
   final String name;
@@ -199,7 +197,10 @@ class LeaveRequest {
   final String status;
   final DateTime startDate;
   final DateTime endDate;
-  final int totalDays;
+  final double totalDays;
+  final String session;
+  final String? customHoursStart; // "HH:mm", null unless CUSTOM_HOURS*
+  final String? customHoursEnd; // "HH:mm", null unless CUSTOM_HOURS*
   final String reason;
   final String? documentUrl;
   final String? reviewNote;
@@ -213,6 +214,9 @@ class LeaveRequest {
     required this.startDate,
     required this.endDate,
     required this.totalDays,
+    required this.session,
+    this.customHoursStart,
+    this.customHoursEnd,
     required this.reason,
     this.documentUrl,
     this.reviewNote,
@@ -238,7 +242,10 @@ class LeaveRequest {
       endDate: json['endDate'] != null
           ? DateTime.parse(json['endDate']).toLocal()
           : DateTime.now(),
-      totalDays: json['totalDays'] ?? 0,
+      totalDays: (json['totalDays'] as num?)?.toDouble() ?? 1.0,
+      session: json['session'] ?? 'FULL_DAY',
+      customHoursStart: json['customHours']?['startTime'],
+      customHoursEnd: json['customHours']?['endTime'],
       reason: json['reason'] ?? '',
       documentUrl: json['documentUrl'],
       reviewNote: json['reviewNote'],
@@ -254,10 +261,10 @@ class LeaveBalance {
   final String employeeId;
   final String type;
   final int year;
-  final int allocated;
-  final int used;
+  final double allocated;
+  final double used;
 
-  int get remaining => allocated - used;
+  double get remaining => allocated - used;
 
   LeaveBalance({
     required this.id,
@@ -274,8 +281,8 @@ class LeaveBalance {
       employeeId: json['employeeId'] ?? '',
       type: json['type'] ?? '',
       year: json['year'] ?? DateTime.now().year,
-      allocated: json['allocated'] ?? 0,
-      used: json['used'] ?? 0,
+      allocated: (json['allocated'] as num?)?.toDouble() ?? 0.0,
+      used: (json['used'] as num?)?.toDouble() ?? 0.0,
     );
   }
 }

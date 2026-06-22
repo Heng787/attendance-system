@@ -61,9 +61,10 @@ class LeaveNotifier extends _$LeaveNotifier {
   Future<void> cancelRequest(String id) async {
     try {
       await leaveService.cancelRequest(id);
-      refresh();
-    } catch (e) {
-      // Handle error
+      await refresh();
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      rethrow;
     }
   }
 
@@ -72,7 +73,10 @@ class LeaveNotifier extends _$LeaveNotifier {
     required DateTime startDate,
     required DateTime endDate,
     required String reason,
+    required String session,
     String? documentUrl,
+    String? customHoursStart,
+    String? customHoursEnd,
   }) async {
     state = const AsyncValue.loading();
     try {
@@ -81,11 +85,17 @@ class LeaveNotifier extends _$LeaveNotifier {
         startDate: startDate,
         endDate: endDate,
         reason: reason,
+        session: session,
         documentUrl: documentUrl,
+        customHoursStart: customHoursStart,
+        customHoursEnd: customHoursEnd,
       );
-      refresh();
-    } catch (e) {
-      state = AsyncValue.error(e, StackTrace.current);
+      // Await so the list is fresh before the screen pops back
+      await refresh();
+    } catch (e, st) {
+      state = AsyncValue.error(e, st);
+      // Rethrow so the UI can detect failure and show the real error
+      rethrow;
     }
   }
 }

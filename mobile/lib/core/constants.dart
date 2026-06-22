@@ -2,7 +2,9 @@
 // Purpose: API endpoints and route names
 // Depends on: None
 
-const String kBaseUrl = 'http://192.168.1.102:3000/api';
+// Use 10.0.2.2 for Android emulator (maps to host localhost).
+// Use your machine's Wi-Fi LAN IP for a real physical device.
+const String kBaseUrl = 'http://192.168.1.101:3000/api';
 const String kAccessTokenKey = 'access_token';
 const String kRefreshTokenKey = 'refresh_token';
 const String kUserIdKey = 'user_id';

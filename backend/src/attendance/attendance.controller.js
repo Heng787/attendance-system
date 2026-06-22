@@ -5,25 +5,28 @@
  * @depends ../attendance/attendance.service.js, zod
  */
 
-'use strict';
+"use strict";
 
-const { z } = require('zod');
-const attendanceService = require('./attendance.service');
-const ATTENDANCE_STATUS = require('@attendance/shared/constants/attendanceStatus');
+const { z } = require("zod");
+const attendanceService = require("./attendance.service");
+const ATTENDANCE_STATUS = require("@attendance/shared/constants/attendanceStatus");
+const ROLES = require("@attendance/shared/constants/roles");
 
-const objectIdSchema = z.string().regex(/^[0-9a-fA-F]{24}$/, 'Invalid ID format');
+const objectIdSchema = z
+  .string()
+  .regex(/^[0-9a-fA-F]{24}$/, "Invalid ID format");
 
 const checkInSchema = z.object({
-  lat: z.number({ required_error: 'Latitude is required' }).min(-90).max(90),
-  lng: z.number({ required_error: 'Longitude is required' }).min(-180).max(180),
-  method: z.enum(['QR', 'TAP']),
+  lat: z.number({ required_error: "Latitude is required" }).min(-90).max(90),
+  lng: z.number({ required_error: "Longitude is required" }).min(-180).max(180),
+  method: z.enum(["QR", "TAP"]),
   qrToken: z.string().optional(),
 });
 
 const checkOutSchema = z.object({
   lat: z.number().min(-90).max(90),
   lng: z.number().min(-180).max(180),
-  method: z.enum(['QR', 'TAP']),
+  method: z.enum(["QR", "TAP"]),
 });
 
 const overrideSchema = z.object({
@@ -80,8 +83,25 @@ async function getLive(req, res, next) {
  */
 async function getLogs(req, res, next) {
   try {
-    const { from, to, dept, status, employeeId, page, limit } = req.query;
-    const result = await attendanceService.getLogs({ from, to, dept, status, employeeId, page, limit });
+    let { from, to, dept, status, employeeId, page, limit } = req.query;
+
+    // Employees may only view their own logs — prevent querying other users' data.
+    // Also resolve the 'mine' alias sent by the mobile app.
+    if (req.user.role === ROLES.EMPLOYEE) {
+      employeeId = req.user.userId;
+    } else if (employeeId === "mine") {
+      employeeId = req.user.userId;
+    }
+
+    const result = await attendanceService.getLogs({
+      from,
+      to,
+      dept,
+      status,
+      employeeId,
+      page,
+      limit,
+    });
     return res.status(200).json({ success: true, ...result });
   } catch (err) {
     next(err);
@@ -95,7 +115,12 @@ async function override(req, res, next) {
   try {
     objectIdSchema.parse(req.params.id);
     const data = overrideSchema.parse(req.body);
-    const log = await attendanceService.override(req.params.id, data, req.user.userId, req.ip);
+    const log = await attendanceService.override(
+      req.params.id,
+      data,
+      req.user.userId,
+      req.ip,
+    );
     return res.status(200).json({ success: true, data: log });
   } catch (err) {
     next(err);

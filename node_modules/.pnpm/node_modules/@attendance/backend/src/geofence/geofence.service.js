@@ -4,10 +4,16 @@
  * @depends geofenceZone.model, audit.service
  */
 
-'use strict';
+"use strict";
 
-const GeofenceZone = require('./geofenceZone.model');
-const { auditLog } = require('../audit/audit.service');
+const crypto = require("crypto");
+const GeofenceZone = require("./geofenceZone.model");
+const { auditLog } = require("../audit/audit.service");
+
+/** Generates a cryptographically random hex token. */
+function generateQrToken() {
+  return crypto.randomBytes(32).toString("hex");
+}
 
 /**
  * Returns all geofence zones.
@@ -27,8 +33,10 @@ async function getById(id) {
  * Creates a new geofence zone.
  */
 async function create(data, adminId, ip) {
-  const zone = await GeofenceZone.create(data);
-
+  const zone = await GeofenceZone.create({
+    ...data,
+    qrToken: generateQrToken(),
+  });
   return zone;
 }
 
@@ -38,15 +46,15 @@ async function create(data, adminId, ip) {
 async function update(id, data, adminId, ip) {
   const zone = await GeofenceZone.findById(id);
   if (!zone) {
-    const err = new Error('Geofence zone not found.');
+    const err = new Error("Geofence zone not found.");
     err.status = 404;
     throw err;
   }
 
   const updated = await GeofenceZone.findByIdAndUpdate(
     id,
-    { $set: data },
-    { new: true, runValidators: true }
+    { $set: { ...data, qrToken: generateQrToken() } },
+    { new: true, runValidators: true },
   );
 
   return updated;
@@ -58,7 +66,7 @@ async function update(id, data, adminId, ip) {
 async function remove(id, adminId, ip) {
   const zone = await GeofenceZone.findById(id);
   if (!zone) {
-    const err = new Error('Geofence zone not found.');
+    const err = new Error("Geofence zone not found.");
     err.status = 404;
     throw err;
   }

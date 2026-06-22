@@ -4,14 +4,14 @@
  * @depends mongoose
  */
 
-'use strict';
+"use strict";
 
-const mongoose = require('mongoose');
+const mongoose = require("mongoose");
 
 const geofenceZoneSchema = new mongoose.Schema({
   name: {
     type: String,
-    required: [true, 'Zone name is required'],
+    required: [true, "Zone name is required"],
     trim: true,
   },
   siteName: {
@@ -26,15 +26,21 @@ const geofenceZoneSchema = new mongoose.Schema({
   radiusMeters: {
     type: Number,
     default: 100,
-    min: [1, 'Radius must be at least 1 meter'],
+    min: [1, "Radius must be at least 1 meter"],
   },
   isActive: {
     type: Boolean,
     default: true,
+  },
+  qrToken: {
+    type: String,
+    unique: true,
+    sparse: true, // allows multiple null values for zones created before this field
+    default: null,
   },
 });
 
 geofenceZoneSchema.index({ siteName: 1 });
 geofenceZoneSchema.index({ isActive: 1 });
 
-module.exports = mongoose.model('GeofenceZone', geofenceZoneSchema);
+module.exports = mongoose.model("GeofenceZone", geofenceZoneSchema);

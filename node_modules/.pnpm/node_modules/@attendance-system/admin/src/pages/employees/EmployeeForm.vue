@@ -33,6 +33,19 @@ const errors = ref({
 
 const isSubmitting = ref(false);
 const apiError = ref("");
+const showPassword = ref(false);
+
+// Initials for the avatar badge, e.g. "Heng Sok" -> "HS", "Heng" -> "H"
+const initials = computed(() => {
+    const source = isEdit.value ? props.employee?.name : form.value.name;
+    if (!source) return isEdit.value ? "?" : "+";
+    return source
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((part) => part[0]?.toUpperCase())
+        .join("");
+});
 
 const resetForm = () => {
     form.value = {
@@ -52,6 +65,7 @@ const resetForm = () => {
         phone: "",
     };
     apiError.value = "";
+    showPassword.value = false;
 };
 
 const toggleShift = (id) => {
@@ -205,23 +219,36 @@ const close = () => {
             >
                 <!-- Header -->
                 <div
-                    class="mb-6 flex justify-between items-center pb-4 border-b border-gray-700/50"
+                    class="mb-6 flex justify-between items-start pb-4 border-b border-gray-700/50"
                 >
-                    <div>
-                        <h3 class="text-xl font-bold text-gray-100">
-                            {{ isEdit ? "Edit Employee" : "Add New Employee" }}
-                        </h3>
-                        <p class="text-gray-400 text-sm mt-1">
-                            {{
-                                isEdit
-                                    ? "Update details for " + employee.name
-                                    : "Create a new user account and workforce record."
-                            }}
-                        </p>
+                    <div class="flex items-center gap-3">
+                        <div
+                            class="w-10 h-10 shrink-0 rounded-full bg-indigo-500/15 text-indigo-300 flex items-center justify-center text-sm font-semibold"
+                        >
+                            {{ initials }}
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-100">
+                                {{
+                                    isEdit
+                                        ? "Edit Employee"
+                                        : "Add New Employee"
+                                }}
+                            </h3>
+                            <p class="text-gray-400 text-sm mt-1">
+                                {{
+                                    isEdit
+                                        ? "Update details for " + employee.name
+                                        : "Create a new user account and workforce record."
+                                }}
+                            </p>
+                        </div>
                     </div>
                     <button
                         @click="close"
-                        class="text-gray-400 hover:text-gray-200 transition-colors"
+                        type="button"
+                        aria-label="Close"
+                        class="text-gray-400 hover:text-gray-200 transition-colors shrink-0"
                     >
                         <svg
                             class="w-6 h-6"
@@ -324,17 +351,64 @@ const close = () => {
                                     >*</span
                                 >
                             </label>
-                            <input
-                                id="password"
-                                v-model="form.password"
-                                type="password"
-                                placeholder="••••••••"
-                                :required="!isEdit"
-                                class="glass-input w-full"
-                                :class="{
-                                    'border-red-500/50': errors.password,
-                                }"
-                            />
+                            <div class="relative">
+                                <input
+                                    id="password"
+                                    v-model="form.password"
+                                    :type="showPassword ? 'text' : 'password'"
+                                    placeholder="••••••••"
+                                    :required="!isEdit"
+                                    class="glass-input w-full pr-10"
+                                    :class="{
+                                        'border-red-500/50': errors.password,
+                                    }"
+                                />
+                                <button
+                                    type="button"
+                                    @click="showPassword = !showPassword"
+                                    :aria-label="
+                                        showPassword
+                                            ? 'Hide password'
+                                            : 'Show password'
+                                    "
+                                    class="absolute right-2.5 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300 transition-colors"
+                                >
+                                    <svg
+                                        v-if="showPassword"
+                                        class="w-4 h-4"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        stroke="currentColor"
+                                    >
+                                        <path
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            stroke-width="2"
+                                            d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.243M9.878 9.878L3 3m6.878 6.878L21 21"
+                                        />
+                                    </svg>
+                                    <svg
+                                        v-else
+                                        class="w-4 h-4"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        stroke="currentColor"
+                                    >
+                                        <path
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            stroke-width="2"
+                                            d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
+                                        />
+                                        <path
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            stroke-width="2"
+                                            d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
+                                        />
+                                    </svg>
+                                </button>
+                            </div>
                             <p class="text-gray-500 text-xs">
                                 {{
                                     isEdit
@@ -422,34 +496,52 @@ const close = () => {
                             <label class="text-sm font-medium text-gray-300"
                                 >Work Shifts</label
                             >
-                            <div
-                                class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1"
-                            >
-                                <div
+                            <div class="flex flex-wrap gap-2 mt-1">
+                                <button
                                     v-for="s in employeesStore.shifts"
                                     :key="s._id"
-                                    class="flex items-center gap-3 p-3 rounded-lg border border-gray-700/50 bg-slate-900/50 hover:bg-slate-800/50 transition-colors cursor-pointer"
+                                    type="button"
+                                    class="flex items-center gap-1.5 pl-3 pr-3 py-1.5 rounded-full border text-xs transition-colors cursor-pointer"
+                                    :class="
+                                        form.shifts.includes(s._id)
+                                            ? 'border-indigo-500/60 bg-indigo-500/15 text-indigo-200'
+                                            : 'border-gray-700/50 bg-slate-900/50 text-gray-300 hover:bg-slate-800/50'
+                                    "
                                     @click="toggleShift(s._id)"
                                 >
-                                    <input
-                                        type="checkbox"
-                                        :id="'shift-' + s._id"
-                                        :value="s._id"
-                                        v-model="form.shifts"
-                                        class="w-4 h-4 rounded border-gray-600 bg-gray-700 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-gray-900"
-                                        @click.stop
-                                    />
-                                    <div class="flex flex-col">
-                                        <span
-                                            class="text-sm font-medium text-gray-200"
-                                            >{{ s.name }}</span
-                                        >
-                                        <span class="text-xs text-gray-500"
-                                            >{{ s.startTime }} -
-                                            {{ s.endTime }}</span
-                                        >
-                                    </div>
-                                </div>
+                                    <svg
+                                        v-if="form.shifts.includes(s._id)"
+                                        class="w-3.5 h-3.5 shrink-0"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        stroke="currentColor"
+                                    >
+                                        <path
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            stroke-width="2.5"
+                                            d="M5 13l4 4L19 7"
+                                        />
+                                    </svg>
+                                    <span class="font-medium">{{
+                                        s.name
+                                    }}</span>
+                                    <span
+                                        class="text-[11px]"
+                                        :class="
+                                            form.shifts.includes(s._id)
+                                                ? 'text-indigo-300/80'
+                                                : 'text-gray-500'
+                                        "
+                                        >{{ s.startTime }}–{{ s.endTime }}</span
+                                    >
+                                </button>
+                                <p
+                                    v-if="!employeesStore.shifts.length"
+                                    class="text-xs text-gray-500"
+                                >
+                                    No shifts available.
+                                </p>
                             </div>
                         </div>
 
@@ -458,33 +550,54 @@ const close = () => {
                             <label class="text-sm font-medium text-gray-300"
                                 >Assigned Geofence Zones</label
                             >
-                            <div
-                                class="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-1"
-                            >
-                                <div
+                            <div class="flex flex-wrap gap-2 mt-1">
+                                <button
                                     v-for="g in employeesStore.geofences"
                                     :key="g._id"
-                                    class="flex items-center gap-3 p-3 rounded-lg border border-gray-700/50 bg-slate-900/50 hover:bg-slate-800/50 transition-colors cursor-pointer"
+                                    type="button"
+                                    class="flex items-center gap-1.5 pl-3 pr-3 py-1.5 rounded-full border text-xs transition-colors cursor-pointer"
+                                    :class="
+                                        form.geofenceZones.includes(g._id)
+                                            ? 'border-indigo-500/60 bg-indigo-500/15 text-indigo-200'
+                                            : 'border-gray-700/50 bg-slate-900/50 text-gray-300 hover:bg-slate-800/50'
+                                    "
                                     @click="toggleGeofence(g._id)"
                                 >
-                                    <input
-                                        type="checkbox"
-                                        :id="'geofence-' + g._id"
-                                        :value="g._id"
-                                        v-model="form.geofenceZones"
-                                        class="w-4 h-4 rounded border-gray-600 bg-gray-700 text-indigo-600 focus:ring-indigo-500 focus:ring-offset-gray-900"
-                                        @click.stop
-                                    />
-                                    <div class="flex flex-col">
-                                        <span
-                                            class="text-sm font-medium text-gray-200"
-                                            >{{ g.name }}</span
-                                        >
-                                        <span class="text-xs text-gray-500"
-                                            >{{ g.radiusMeters }}m radius</span
-                                        >
-                                    </div>
-                                </div>
+                                    <svg
+                                        v-if="
+                                            form.geofenceZones.includes(g._id)
+                                        "
+                                        class="w-3.5 h-3.5 shrink-0"
+                                        fill="none"
+                                        viewBox="0 0 24 24"
+                                        stroke="currentColor"
+                                    >
+                                        <path
+                                            stroke-linecap="round"
+                                            stroke-linejoin="round"
+                                            stroke-width="2.5"
+                                            d="M5 13l4 4L19 7"
+                                        />
+                                    </svg>
+                                    <span class="font-medium">{{
+                                        g.name
+                                    }}</span>
+                                    <span
+                                        class="text-[11px]"
+                                        :class="
+                                            form.geofenceZones.includes(g._id)
+                                                ? 'text-indigo-300/80'
+                                                : 'text-gray-500'
+                                        "
+                                        >{{ g.radiusMeters }}m</span
+                                    >
+                                </button>
+                                <p
+                                    v-if="!employeesStore.geofences.length"
+                                    class="text-xs text-gray-500"
+                                >
+                                    No geofence zones available.
+                                </p>
                             </div>
                         </div>
                     </div>

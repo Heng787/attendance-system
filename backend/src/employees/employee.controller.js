@@ -89,6 +89,19 @@ async function create(req, res, next) {
 }
 
 /**
+ * GET /api/employees/me
+ * Returns the currently authenticated user's own employee record.
+ */
+async function getMe(req, res, next) {
+  try {
+    const employee = await employeeService.getById(req.user.userId);
+    return res.status(200).json({ success: true, data: employee });
+  } catch (err) {
+    next(err);
+  }
+}
+
+/**
  * GET /api/employees/:id
  */
 async function getById(req, res, next) {
@@ -256,6 +269,7 @@ async function removeShift(req, res, next) {
 module.exports = {
   getAll,
   create,
+  getMe,
   getById,
   update,
   deactivate,
